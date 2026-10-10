@@ -1,0 +1,21 @@
+# All dot-folders (.raw-code, .claude, .agents, .venv, ...)
+.*/
+
+# Keep GitHub Actions workflows (CI/CD)
+!.github/
+
+# Secrets
+.env
+*.env.local
+
+# Build / dependency output
+node_modules/
+dist/
+__pycache__/
+*.pyc
+coverage/
+htmlcov/
+.coverage
+
+# Generated knowledge graph
+graphify-out/

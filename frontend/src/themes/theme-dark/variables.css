@@ -1,0 +1,48 @@
+/* Growfolio dark: forest-floor surfaces, lifted canopy green. Applied by the `.dark` class on <html>. */
+.dark {
+  --background: #0f1a17;
+  --foreground: #e6eeea;
+  --card: #16241f;
+  --card-foreground: #e6eeea;
+  --popover: #16241f;
+  --popover-foreground: #e6eeea;
+
+  --primary: #6cc3a0;
+  --primary-foreground: #0f1a17;
+  --secondary: #1f302a;
+  --secondary-foreground: #e6eeea;
+  --muted: #1c2b26;
+  --muted-foreground: #a3b4ad;
+  --accent: #213530;
+  --accent-foreground: #e6eeea;
+
+  --highlight: #f2b940;
+  --highlight-foreground: #0f1a17;
+
+  --panel: #173f34;
+  --panel-foreground: #e6eeea;
+  --panel-highlight: #f2b940;
+
+  --destructive: #f97066;
+  --gain: #6cc3a0;
+  --loss: #f97066;
+
+  --border: #2a3d36;
+  --input: #34493f;
+  --ring: #6cc3a0;
+
+  --chart-1: #6cc3a0;
+  --chart-2: #f2b940;
+  --chart-3: #3f8f78;
+  --chart-4: #8fb3a6;
+  --chart-5: #a3b4ad;
+
+  --sidebar: #12201b;
+  --sidebar-foreground: #e6eeea;
+  --sidebar-primary: #6cc3a0;
+  --sidebar-primary-foreground: #0f1a17;
+  --sidebar-accent: #1f302a;
+  --sidebar-accent-foreground: #e6eeea;
+  --sidebar-border: #24362f;
+  --sidebar-ring: #6cc3a0;
+}

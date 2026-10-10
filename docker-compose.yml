@@ -1,0 +1,126 @@
+name: growfolio-wealth-studio
+
+x-backend: &backend
+  build: ./backend
+  image: growfolio-api:local  # built once, shared by migrate, api, worker and beat
+  env_file: .env
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  environment: &backend-env
+    DATABASE_URL: postgresql+asyncpg://growfolio:growfolio@gws-postgres:5432/growfolio
+    REDIS_URL: redis://gws-redis:6379/0
+    SMTP_HOST: gws-mailpit
+    # Links in emails open the containerised web app, not the Vite dev server.
+    FRONTEND_URL: http://localhost:${GWS_WEB_PORT:-8081}
+
+services:
+  gws-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: growfolio
+      POSTGRES_PASSWORD: growfolio
+      POSTGRES_DB: growfolio
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U growfolio"]
+      interval: 5s
+      retries: 10
+
+  gws-redis:
+    image: redis:8-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  gws-mailpit:  # dev-only SMTP sink, UI at http://localhost:8025
+    image: axllent/mailpit:v1.27
+    ports: ["1025:1025", "8025:8025"]
+
+  # One-shot: migrate and seed before any app process starts, so API replicas never race on migrations.
+  gws-migrate:
+    <<: *backend
+    command: sh -c "alembic upgrade head && python -m app.seed"
+    depends_on:
+      gws-postgres: { condition: service_healthy }
+      gws-redis: { condition: service_healthy }
+    healthcheck: { disable: true }
+    restart: "no"
+    profiles: [app]
+
+  gws-api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      # nginx in gws-frontend is the only proxy; trust its X-Forwarded-For so audit and throttling see real IPs.
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      gws-migrate: { condition: service_completed_successfully }
+    # Host ports default off 8000/8080, which another local project uses. The web app proxies /api itself;
+    # this port is only for /docs, /metrics and direct API calls.
+    ports: ["${GWS_API_PORT:-8002}:8000"]
+    profiles: [app]
+
+  gws-worker:
+    <<: *backend
+    command: celery -A app.worker.celery_app worker --loglevel=INFO
+    depends_on:
+      gws-migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+    profiles: [app]
+
+  gws-beat:
+    <<: *backend
+    # Writes its schedule state to /tmp: the app directory is read-only to the container user.
+    command: celery -A app.worker.celery_app beat --loglevel=INFO --schedule /tmp/celerybeat-schedule
+    depends_on:
+      gws-migrate: { condition: service_completed_successfully }
+    healthcheck: { disable: true }
+    profiles: [app]
+
+  gws-frontend:
+    build: ./frontend
+    ports: ["${GWS_WEB_PORT:-8081}:8080"]
+    depends_on:
+      gws-api: { condition: service_healthy }
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    profiles: [app]
+
+  # Observability (docker compose --profile app --profile observability up). Prometheus scrapes the API's
+  # /metrics; Grafana opens with Prometheus as its datasource and the Growfolio API dashboard.
+  gws-prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./infra/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports: ["${GWS_PROMETHEUS_PORT:-9090}:9090"]
+    profiles: [observability]
+
+  gws-grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports: ["${GWS_GRAFANA_PORT:-3000}:3000"]
+    depends_on: [gws-prometheus]
+    profiles: [observability]
+
+volumes:
+  pgdata:
+  promdata:
+  grafanadata:

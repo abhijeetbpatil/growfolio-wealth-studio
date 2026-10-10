@@ -1,0 +1,62 @@
+## Task: Rewrite Empower Future Finances as an AI-Native Platform
+
+Rewrite the existing `empower-future-finances-main` portal from scratch using a modern, scalable, secure, and AI-native architecture.
+
+### Technology Stack
+
+Technology Stack – Empower Future Finances
+Layer	Technology	Purpose
+Frontend	React, TypeScript, Vite	Modern web application
+UI / Design System	Tailwind CSS, shadcn/ui, Lucide React	Responsive, consistent user experience
+Frontend Data Fetching	TanStack Query	API integration, caching and server state
+Frontend Routing	TanStack Router	Type-safe application routing
+Backend	Python 3.12+, FastAPI	REST APIs and business services
+Data Validation	Pydantic	Request/response validation and structured AI outputs
+ORM	SQLAlchemy (async)	Database access and persistence
+Database Migrations	Alembic	Version-controlled schema migrations
+Primary Database	PostgreSQL	Financial data and application persistence
+Cache	Redis	Caching, temporary state and rate limiting
+Process Queue	Redis	Background task message broker
+Background Processing	Celery	Asynchronous jobs, retries and task execution
+Task Scheduling	Celery Beat	Periodic jobs and scheduled processing
+AI Agent Framework	Agno	AI agents, tools and multi-agent orchestration
+AI Model Gateway	LiteLLM or custom provider-agnostic gateway	Model routing, provider abstraction, usage and cost tracking
+API Contract	OpenAPI	API documentation and contract generation
+Frontend Testing	Vitest, React Testing Library	Component and frontend tests
+Backend Testing	Pytest	Unit, integration and API tests
+Observability	OpenTelemetry	Distributed tracing, metrics and instrumentation
+Monitoring	Prometheus, Grafana	Metrics visualization and operational dashboards
+Logging	Structured JSON logging	Application diagnostics and audit correlation
+Authentication	OAuth 2.0 / OpenID Connect	Secure authentication and identity integration
+Authorization	Role-based access control (RBAC)	Permission management
+Containerization	Docker, Docker Compose	Consistent development and deployment
+CI/CD	GitHub Actions	Automated testing, builds and deployments
+Code Quality	Ruff, Mypy, ESLint, Prettier	Linting, formatting and type checking
+Dependency Management	uv (Python), pnpm (frontend)	Reproducible dependency management
+
+- Important: Redis serves both caching and queue-broker duties in this setup
+
+Recommended architecture
+- Application architecture: Modular monolith.
+- API architecture: Versioned REST APIs.
+- AI architecture: Agno agents behind an AI gateway, with deterministic financial calculations in Python services.
+- Background processing: Redis + Celery.
+- Persistence: PostgreSQL as the source of truth.
+- Deployment: Dockerized FastAPI API and Celery workers, with Redis and PostgreSQL managed separately where appropriate.
+
+
+
+### Implementation Guidelines
+1. First, inspect the existing application, features, database schema, workflows, and UI before making changes.
+2. The old source code is available in `.raw-code`. Use it **only as a reference** to identify reusable business logic, useful features, and existing workflows. Do not copy legacy design or architecture blindly.
+3. Build an **AI-native platform**, integrating AI capabilities, Agno agents, tool calling, structured outputs, and explainable recommendations wherever they add genuine business value. Keep deterministic financial calculations in tested Python services.
+4. Deliver a modern, intuitive, responsive, and accessible user experience with consistent design patterns and excellent usability.
+5. Follow modular architecture, API contracts, authentication, role-based access control, data isolation, input validation, error handling, logging, audit trails, and automated testing.
+6. Preserve valuable existing features and business rules while improving the architecture and user experience. Migrate away from Supabase-dependent backend logic to FastAPI and PostgreSQL where appropriate.
+7. Do not add `.raw-code` to Git. Add it to `.gitignore` and verify that its contents are not tracked or committed.
+8. Create clear documentation for architecture, environment variables, database migrations, API endpoints, AI agents, local development, and deployment.
+
+### Execution Approach
+Start by auditing the existing codebase and producing a concise migration plan, target architecture, and phased implementation roadmap. Then implement the application incrementally, validating each module with tests. Do not stop at planning or scaffolding—continue through working end-to-end functionality.
+
+Before introducing additional technologies, explain their purpose and justify their necessity. Prioritize maintainability, security, performance, and a production-ready implementation.

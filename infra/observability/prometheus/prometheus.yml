@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # The API container (docker compose --profile app). Scale-out replicas are found through Docker's DNS.
+  - job_name: growfolio-api
+    metrics_path: /metrics
+    dns_sd_configs:
+      - names: [gws-api]
+        type: A
+        port: 8000
+        refresh_interval: 30s

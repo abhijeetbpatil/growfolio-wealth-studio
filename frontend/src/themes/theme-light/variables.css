@@ -1,0 +1,53 @@
+/* Growfolio light: cool paper, evergreen ink, canopy green primary, marigold reserved for highlights.
+   Contrast (WCAG AA, checked): foreground/background 15.1, primary-foreground/primary 7.3, muted-foreground/background 6.3,
+   panel-highlight/panel 5.7, gain/background 4.9. */
+:root {
+  --radius: 0.5rem;
+
+  --background: #f5f7f6;
+  --foreground: #14231f;
+  --card: #ffffff;
+  --card-foreground: #14231f;
+  --popover: #ffffff;
+  --popover-foreground: #14231f;
+
+  --primary: #1f5c4a;
+  --primary-foreground: #f5f7f6;
+  --secondary: #e6ece9;
+  --secondary-foreground: #14231f;
+  --muted: #e9eeec;
+  --muted-foreground: #4f5f5a;
+  --accent: #e3ede8;
+  --accent-foreground: #14231f;
+
+  --highlight: #e8a317; /* marigold: one highlight per view, never for text on light bg */
+  --highlight-foreground: #14231f;
+
+  /* Brand panel (auth screen): fixed evergreen in both modes */
+  --panel: #18493c;
+  --panel-foreground: #f5f7f6;
+  --panel-highlight: #f2b940;
+
+  --destructive: #b42318;
+  --gain: #1f7a4d;
+  --loss: #b42318;
+
+  --border: #dce3e0;
+  --input: #cdd6d2;
+  --ring: #1f5c4a;
+
+  --chart-1: #1f5c4a;
+  --chart-2: #e8a317;
+  --chart-3: #4c8c7a;
+  --chart-4: #9cb8ad;
+  --chart-5: #5b6b66;
+
+  --sidebar: #eef2f0;
+  --sidebar-foreground: #14231f;
+  --sidebar-primary: #1f5c4a;
+  --sidebar-primary-foreground: #f5f7f6;
+  --sidebar-accent: #dfe8e4;
+  --sidebar-accent-foreground: #14231f;
+  --sidebar-border: #dce3e0;
+  --sidebar-ring: #1f5c4a;
+}
