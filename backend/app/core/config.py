@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     seed_admin_password: SecretStr | None = None
     seed_demo_email: str | None = None
     seed_demo_password: SecretStr | None = None
+    # The demo story (`python -m app.seed_demo`): a super admin and a member with a full household's data.
+    demo_admin_email: str | None = None
+    demo_admin_password: SecretStr | None = None
+    demo_member_email: str | None = None
+    demo_member_password: SecretStr | None = None
 
     @model_validator(mode="after")
     def _guard_production(self) -> "Settings":
