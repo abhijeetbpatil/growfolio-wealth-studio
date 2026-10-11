@@ -16,7 +16,6 @@ from app.platform.identity.schemas import (
     TokenResponse,
     UserOut,
 )
-from app.platform.rbac import ROLE_PERMISSIONS, Role
 from app.shared.errors import AppError
 from app.worker.tasks import send_email
 
@@ -116,5 +115,5 @@ async def me(user: Authenticated, session: DbSession) -> MeOut:
     u = await session.get(User, user.id)
     assert u is not None
     return MeOut.model_validate(
-        {**UserOut.model_validate(u).model_dump(), "permissions": sorted(ROLE_PERMISSIONS[Role(u.role)])}
+        {**UserOut.model_validate(u).model_dump(), "permissions": sorted(user.permissions)}
     )

@@ -4,7 +4,64 @@
  */
 
 export interface paths {
-    "/api/v1/admin/ai/usage": {
+    "/api/v1/admin/ai/audit-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Audit Search
+         * @description Turns a question into filters for GET /admin/audit. The model never sees log entries.
+         */
+        post: operations["audit_search_api_v1_admin_ai_audit_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/blog-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Blog Draft
+         * @description A blog post draft with compliance findings to fix before publishing.
+         */
+        post: operations["blog_draft_api_v1_admin_ai_blog_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/features/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Feature */
+        put: operations["put_feature_api_v1_admin_ai_features__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/operations": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,11 +69,72 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Usage
-         * @description Calls, tokens and cost for the admin's tenant (super admins: any tenant, or all when omitted).
+         * Get Operations
+         * @description Per feature: adoption, outcomes, ratings, cost, revenue and latency, plus the platform settings.
          */
-        get: operations["usage_api_v1_admin_ai_usage_get"];
+        get: operations["get_operations_api_v1_admin_ai_operations_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/pick-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pick Draft
+         * @description A Smart Pick write-up from research notes, with compliance findings and figures not in the notes.
+         */
+        post: operations["pick_draft_api_v1_admin_ai_pick_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/sales-ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sales Ask
+         * @description Answers a question about sales from the sales report, in your scope. No customer details.
+         */
+        post: operations["sales_ask_api_v1_admin_ai_sales_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_admin_ai_settings_get"];
+        /**
+         * Put Settings
+         * @description The kill switch, the monthly budget and the per-person daily limit. These apply to everyone.
+         */
+        put: operations["put_settings_api_v1_admin_ai_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -243,6 +361,59 @@ export interface paths {
         patch: operations["update_type_api_v1_admin_marketplace_types__type_id__patch"];
         trace?: never;
     };
+    "/api/v1/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Roles */
+        get: operations["list_roles_api_v1_admin_roles_get"];
+        put?: never;
+        /** Create Role */
+        post: operations["create_role_api_v1_admin_roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Permissions */
+        get: operations["list_permissions_api_v1_admin_roles_permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/roles/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Role */
+        put: operations["update_role_api_v1_admin_roles__key__put"];
+        post?: never;
+        /** Delete Role */
+        delete: operations["delete_role_api_v1_admin_roles__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sales": {
         parameters: {
             query?: never;
@@ -467,6 +638,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Access
+         * @description Every AI feature with whether this person can use it now, why not, and its price for them. Locked
+         *     features are shown, not hidden, so the app can say how to unlock them.
+         */
+        get: operations["access_api_v1_ai_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/conversations": {
         parameters: {
             query?: never;
@@ -513,6 +705,26 @@ export interface paths {
         put?: never;
         /** Ask */
         post: operations["ask_api_v1_ai_copilot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Event
+         * @description Records that a feature was seen, or what happened to one of the person's AI results.
+         */
+        post: operations["post_event_api_v1_ai_events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1958,6 +2170,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AISettingsIn */
+        AISettingsIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Monthly Budget Usd */
+            monthly_budget_usd: number | string;
+            /** User Daily Limit */
+            user_daily_limit: number;
+        };
+        /** AISettingsOut */
+        AISettingsOut: {
+            /** Configured */
+            configured: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Month Cost Usd */
+            month_cost_usd: string;
+            /** Monthly Budget Usd */
+            monthly_budget_usd: string;
+            /** User Daily Limit */
+            user_daily_limit: number;
+        };
         /** AIStatusOut */
         AIStatusOut: {
             /**
@@ -1967,6 +2201,18 @@ export interface components {
             disclaimer: string;
             /** Enabled */
             enabled: boolean;
+        };
+        /** AccessOut */
+        AccessOut: {
+            /** Balance Inr */
+            balance_inr: string;
+            /**
+             * Disclaimer
+             * @default Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.
+             */
+            disclaimer: string;
+            /** Features */
+            features: components["schemas"]["FeatureAccessOut"][];
         };
         /** ActiveUpdate */
         ActiveUpdate: {
@@ -1984,6 +2230,11 @@ export interface components {
             kind: "credit" | "debit" | "adjustment";
             /** Reason */
             reason: string;
+        };
+        /** AdminQuestionIn */
+        AdminQuestionIn: {
+            /** Question */
+            question: string;
         };
         /** AdminSummary */
         AdminSummary: {
@@ -2055,6 +2306,8 @@ export interface components {
         /** AskOut */
         AskOut: {
             answer: components["schemas"]["MessageOut"];
+            /** Charged Inr */
+            charged_inr: string;
             conversation: components["schemas"]["ConversationOut"];
             /**
              * Disclaimer
@@ -2068,6 +2321,20 @@ export interface components {
          * @enum {string}
          */
         AssetType: "mutual_fund" | "stock" | "fixed_deposit" | "ppf_nps" | "bond" | "gold" | "real_estate" | "reit" | "ulip" | "crypto" | "other";
+        /**
+         * AuditFilters
+         * @description Query parameters for GET /admin/audit.
+         */
+        AuditFilters: {
+            /** Action */
+            action: string | null;
+            /** Actor */
+            actor: string | null;
+            /** End */
+            end: string | null;
+            /** Start */
+            start: string | null;
+        };
         /** AuditPage */
         AuditPage: {
             /** Items */
@@ -2109,6 +2376,21 @@ export interface components {
             request_id: string | null;
             /** Tenant Id */
             tenant_id: string | null;
+        };
+        /** AuditSearchOut */
+        AuditSearchOut: {
+            /** Charged Inr */
+            charged_inr: string;
+            /** Dropped */
+            dropped: string[];
+            /** Explanation */
+            explanation: string;
+            filters: components["schemas"]["AuditFilters"];
+            /**
+             * Usage Id
+             * Format: uuid
+             */
+            usage_id: string;
         };
         /** Body_token_api_v1_auth_token_post */
         Body_token_api_v1_auth_token_post: {
@@ -2667,7 +2949,7 @@ export interface components {
          * EntryKind
          * @enum {string}
          */
-        EntryKind: "credit" | "debit" | "adjustment" | "purchase";
+        EntryKind: "credit" | "debit" | "adjustment" | "purchase" | "ai_usage";
         /** EntryOut */
         EntryOut: {
             /** Amount */
@@ -2742,6 +3024,18 @@ export interface components {
              * @default 58
              */
             retirement_age: number;
+        };
+        /** EventIn */
+        EventIn: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "exposed" | "accepted" | "edited" | "rejected" | "helpful" | "not_helpful";
+            /** Feature */
+            feature: string;
+            /** Ref Id */
+            ref_id?: string | null;
         };
         /** FaqCreate */
         FaqCreate: {
@@ -2831,6 +3125,86 @@ export interface components {
              */
             tenure_months: number;
         };
+        /** FeatureAccessOut */
+        FeatureAccessOut: {
+            /** Allowed */
+            allowed: boolean;
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "user" | "admin";
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Message */
+            message: string | null;
+            /** Price Inr */
+            price_inr: string;
+            /** Reason */
+            reason: ("ai_off" | "feature_off" | "no_permission" | "budget" | "daily_limit" | "top_up") | null;
+        };
+        /** FeatureOperations */
+        FeatureOperations: {
+            /** Accepted */
+            accepted: number;
+            /** Adoption */
+            adoption: number | null;
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "user" | "admin";
+            /** Blocked */
+            blocked: number;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: string;
+            /** Edited */
+            edited: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Exposed Users */
+            exposed_users: number;
+            /** Failed */
+            failed: number;
+            /** Helpful */
+            helpful: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Not Helpful */
+            not_helpful: number;
+            /** P50 Ms */
+            p50_ms: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Permission */
+            permission: string;
+            /** Price Inr */
+            price_inr: string;
+            /** Rejected */
+            rejected: number;
+            /** Revenue Inr */
+            revenue_inr: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "fast" | "smart";
+            /** Users */
+            users: number;
+        };
+        /** FeatureSettingIn */
+        FeatureSettingIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Price Inr */
+            price_inr: number | string;
+        };
         /**
          * FieldSpec
          * @description Enough to render a form field and to describe a tool parameter to an agent.
@@ -2902,6 +3276,15 @@ export interface components {
              * @default 500000
              */
             total_investments: number | string;
+        };
+        /** FindingOut */
+        FindingOut: {
+            /** Code */
+            code: string;
+            /** Excerpt */
+            excerpt: string | null;
+            /** Message */
+            message: string;
         };
         /** FireInput */
         FireInput: {
@@ -3621,6 +4004,8 @@ export interface components {
              * @default []
              */
             unverified: string[];
+            /** Usage Id */
+            usage_id?: string | null;
         };
         /** Metric */
         Metric: {
@@ -3725,6 +4110,18 @@ export interface components {
              * @default 60
              */
             retirement_age: number;
+        };
+        /** OperationsOut */
+        OperationsOut: {
+            /** Cost Usd */
+            cost_usd: string;
+            /** Days */
+            days: number;
+            /** Features */
+            features: components["schemas"]["FeatureOperations"][];
+            /** Revenue Inr */
+            revenue_inr: string;
+            settings: components["schemas"]["AISettingsOut"];
         };
         /** Option */
         Option: {
@@ -3860,7 +4257,77 @@ export interface components {
          * Permission
          * @enum {string}
          */
-        Permission: "users.read" | "users.manage_roles" | "content.manage" | "catalog.manage" | "wallet.manage" | "sales.read" | "audit.read" | "ai.usage.read" | "tenants.manage";
+        Permission: "users.read" | "users.manage_roles" | "roles.manage" | "content.manage" | "catalog.manage" | "wallet.manage" | "sales.read" | "audit.read" | "ai.usage.read" | "ai.manage" | "tenants.manage" | "ai.use" | "ai.unmetered" | "ai.content.draft" | "ai.picks.draft" | "ai.audit.search" | "ai.sales.ask";
+        /** PermissionOut */
+        PermissionOut: {
+            /** Description */
+            description: string;
+            /** Group */
+            group: string;
+            key: components["schemas"]["Permission"];
+            /** Label */
+            label: string;
+            /** Platform Only */
+            platform_only: boolean;
+        };
+        /** PickDraft */
+        PickDraft: {
+            /**
+             * Claims To Verify
+             * @description Facts, figures, tax rules or dates in the text that an editor must check before publishing.
+             */
+            claims_to_verify?: string[];
+            /**
+             * Exit Plan
+             * @description When to sell, switch or review.
+             */
+            exit_plan: string;
+            /**
+             * Horizon
+             * @description How long to hold, e.g. '3 to 5 years'.
+             */
+            horizon: string;
+            /**
+             * Risks
+             * @description What could go wrong. At least one.
+             */
+            risks: string[];
+            /**
+             * Summary
+             * @description What it is and who it suits, without naming it.
+             */
+            summary: string;
+            /**
+             * Thesis
+             * @description Why it fits now, from the research notes only.
+             */
+            thesis: string;
+            /** Title */
+            title: string;
+        };
+        /** PickDraftIn */
+        PickDraftIn: {
+            /** Instrument */
+            instrument: string;
+            kind: components["schemas"]["RecommendationKind"];
+            /** Notes */
+            notes: string;
+        };
+        /** PickDraftOut */
+        PickDraftOut: {
+            /** Charged Inr */
+            charged_inr: string;
+            draft: components["schemas"]["PickDraft"];
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Unverified */
+            unverified: string[];
+            /**
+             * Usage Id
+             * Format: uuid
+             */
+            usage_id: string;
+        };
         /** PlanCreate */
         PlanCreate: {
             /** Calculator */
@@ -4210,6 +4677,51 @@ export interface components {
             tags: string[];
             /** Title */
             title: string;
+        };
+        /** PostDraft */
+        PostDraft: {
+            /**
+             * Body
+             * @description Markdown. Short sections with headings.
+             */
+            body: string;
+            /**
+             * Claims To Verify
+             * @description Facts, figures, tax rules or dates in the text that an editor must check before publishing.
+             */
+            claims_to_verify?: string[];
+            /**
+             * Summary
+             * @description One or two sentences for the post list.
+             */
+            summary: string;
+            /** Tags */
+            tags: string[];
+            /** Title */
+            title: string;
+        };
+        /** PostDraftIn */
+        PostDraftIn: {
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Topic */
+            topic: string;
+        };
+        /** PostDraftOut */
+        PostDraftOut: {
+            /** Charged Inr */
+            charged_inr: string;
+            draft: components["schemas"]["PostDraft"];
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /**
+             * Usage Id
+             * Format: uuid
+             */
+            usage_id: string;
         };
         /**
          * PostRow
@@ -4854,14 +5366,39 @@ export interface components {
          * @enum {string}
          */
         RiskAppetite: "conservative" | "moderate" | "aggressive";
-        /**
-         * Role
-         * @enum {string}
-         */
-        Role: "user" | "tenant_admin" | "super_admin";
+        /** RoleIn */
+        RoleIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Permissions */
+            permissions?: components["schemas"]["Permission"][];
+        };
+        /** RoleOut */
+        RoleOut: {
+            /** Description */
+            description: string;
+            /** Editable */
+            editable: boolean;
+            /** Is Builtin */
+            is_builtin: boolean;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Permissions */
+            permissions: components["schemas"]["Permission"][];
+            /** User Count */
+            user_count: number;
+        };
         /** RoleUpdate */
         RoleUpdate: {
-            role: components["schemas"]["Role"];
+            /** Role */
+            role: string;
         };
         /** SalePage */
         SalePage: {
@@ -4896,6 +5433,22 @@ export interface components {
             reference: string;
             /** Total */
             total: string;
+        };
+        /** SalesAnswerOut */
+        SalesAnswerOut: {
+            /** Answer */
+            answer: string;
+            /** Charged Inr */
+            charged_inr: string;
+            /** Follow Ups */
+            follow_ups: string[];
+            /** Unverified */
+            unverified: string[];
+            /**
+             * Usage Id
+             * Format: uuid
+             */
+            usage_id: string;
         };
         /** SalesKpis */
         SalesKpis: {
@@ -5870,45 +6423,6 @@ export interface components {
              */
             years: number;
         };
-        /** UsageDay */
-        UsageDay: {
-            /** Calls */
-            calls: number;
-            /** Cost Usd */
-            cost_usd: string;
-            /**
-             * Day
-             * Format: date
-             */
-            day: string;
-        };
-        /** UsageLine */
-        UsageLine: {
-            /** Calls */
-            calls: number;
-            /** Cost Usd */
-            cost_usd: string;
-            /** Failed */
-            failed: number;
-            /** Input Tokens */
-            input_tokens: number;
-            /** Key */
-            key: string;
-            /** Output Tokens */
-            output_tokens: number;
-        };
-        /** UsageOut */
-        UsageOut: {
-            /** By Day */
-            by_day: components["schemas"]["UsageDay"][];
-            /** By Model */
-            by_model: components["schemas"]["UsageLine"][];
-            /** By Purpose */
-            by_purpose: components["schemas"]["UsageLine"][];
-            /** Days */
-            days: number;
-            total: components["schemas"]["UsageLine"];
-        };
         /** UserOut */
         UserOut: {
             /** Email */
@@ -5997,7 +6511,108 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    usage_api_v1_admin_ai_usage_get: {
+    audit_search_api_v1_admin_ai_audit_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    blog_draft_api_v1_admin_ai_blog_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_feature_api_v1_admin_ai_features__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureSettingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureOperations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_operations_api_v1_admin_ai_operations_get: {
         parameters: {
             query?: {
                 days?: number;
@@ -6015,7 +6630,126 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsageOut"];
+                    "application/json": components["schemas"]["OperationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_draft_api_v1_admin_ai_pick_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sales_ask_api_v1_admin_ai_sales_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_admin_ai_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsOut"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_admin_ai_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AISettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsOut"];
                 };
             };
             /** @description Validation Error */
@@ -6824,6 +7558,143 @@ export interface operations {
             };
         };
     };
+    list_roles_api_v1_admin_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleOut"][];
+                };
+            };
+        };
+    };
+    create_role_api_v1_admin_roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_permissions_api_v1_admin_roles_permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionOut"][];
+                };
+            };
+        };
+    };
+    update_role_api_v1_admin_roles__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_role_api_v1_admin_roles__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     sales_report_api_v1_admin_sales_get: {
         parameters: {
             query?: {
@@ -7362,6 +8233,26 @@ export interface operations {
             };
         };
     };
+    access_api_v1_ai_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+        };
+    };
     list_conversations_api_v1_ai_conversations_get: {
         parameters: {
             query?: never;
@@ -7463,6 +8354,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AskOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_event_api_v1_ai_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -1,9 +1,9 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import ForeignKey, Index, Numeric, String, Text, func
+from sqlalchemy import ForeignKey, Index, Numeric, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,11 +14,18 @@ class AIUsage(UUIDPk, Base):
     """One row per model call: who, what for, which model, tokens and cost. Never prompts or answers."""
 
     __tablename__ = "ai_usage"
-    __table_args__ = (Index("ix_ai_usage_tenant_created", "tenant_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_ai_usage_tenant_created", "tenant_id", "created_at"),
+        Index("ix_ai_usage_created", "created_at"),
+    )
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
+    feature: Mapped[str] = mapped_column(String(40))
+    """A key from domain/features.py."""
     purpose: Mapped[str] = mapped_column(String(32))
+    """The capability behind the feature: insights, ask, draft or query."""
+    prompt_version: Mapped[str | None] = mapped_column(String(32))
     model: Mapped[str] = mapped_column(String(100))
     input_tokens: Mapped[int] = mapped_column(default=0)
     output_tokens: Mapped[int] = mapped_column(default=0)
@@ -26,6 +33,65 @@ class AIUsage(UUIDPk, Base):
     latency_ms: Mapped[int] = mapped_column(default=0)
     ok: Mapped[bool]
     error_code: Mapped[str | None] = mapped_column(String(64))
+    charge_inr: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal(0), server_default="0")
+    """What the person paid for this call; 0 when unmetered, failed or not accepted."""
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AISettings(Base):
+    """Platform-wide AI controls, one row (id 1). Edited by the super admin."""
+
+    __tablename__ = "ai_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    """The kill switch: off stops every AI call, for everyone."""
+    monthly_budget_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal(20))
+    """Model spend across all tenants this calendar month (UTC); AI pauses when it's reached."""
+    user_daily_limit: Mapped[int] = mapped_column(default=50)
+    """AI calls per person per day (UTC), admins included."""
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class AIFeatureSetting(Base):
+    """Per-feature overrides of the defaults in domain/features.py. No row means the defaults apply."""
+
+    __tablename__ = "ai_feature_settings"
+
+    feature: Mapped[str] = mapped_column(String(40), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    price_inr: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class AIEvent(UUIDPk, Base):
+    """What people did with AI features: saw one, were blocked, kept, edited or threw away the output, rated
+    it. Counted once per person, feature, event, day and output, so reloading a page doesn't inflate it."""
+
+    __tablename__ = "ai_events"
+    __table_args__ = (
+        Index(
+            "uq_ai_events_once",
+            "user_id",
+            "feature",
+            "event",
+            "day",
+            "ref_id",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+        Index("ix_ai_events_tenant_day", "tenant_id", "day"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
+    feature: Mapped[str] = mapped_column(String(40))
+    event: Mapped[str] = mapped_column(String(16))
+    ref_id: Mapped[uuid.UUID | None]
+    """The ai_usage row an outcome or rating is about."""
+    reason: Mapped[str | None] = mapped_column(String(16))
+    """Why a call was blocked."""
+    day: Mapped[date] = mapped_column(server_default=text("(now() AT TIME ZONE 'utc')::date"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

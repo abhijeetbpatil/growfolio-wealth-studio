@@ -1,9 +1,34 @@
 import { screen } from '@testing-library/react'
 
+import * as access from '@/features/ai/services/access.api'
+import type { FeatureAccess } from '@/features/ai/types'
 import { renderWithRouter } from '@/test/render'
 
 import type { Insights } from '../types'
 import { InsightsPanel } from './InsightsPanel'
+
+vi.mock('@/features/ai/services/access.api')
+
+const summary: FeatureAccess = {
+  key: 'insights.refresh',
+  label: 'AI summary',
+  audience: 'user',
+  allowed: true,
+  reason: null,
+  message: null,
+  price_inr: '2.00',
+}
+
+function mockAccess(feature: Partial<FeatureAccess> = {}) {
+  vi.mocked(access.fetchAccess).mockResolvedValue({
+    balance_inr: '0.00',
+    disclaimer: 'Not investment advice.',
+    features: [{ ...summary, ...feature }],
+  })
+  vi.mocked(access.postEvent).mockResolvedValue(undefined)
+}
+
+beforeEach(() => mockAccess())
 
 const base: Insights = {
   source: 'rules',
@@ -63,5 +88,17 @@ describe('InsightsPanel', () => {
     )
     expect(screen.getByRole('button', { name: 'Refresh summary' })).toBeDisabled()
     expect(screen.getByText(/Writing a fresh summary/)).toBeInTheDocument()
+  })
+
+  it('keeps the summary visible but asks for money before an AI refresh', async () => {
+    mockAccess({ allowed: false, reason: 'top_up', message: 'Add money.' })
+    await renderWithRouter(<InsightsPanel insights={{ ...base, ai_enabled: true }} />)
+    expect(await screen.findByRole('link', { name: 'Add money to your wallet' })).toHaveAttribute(
+      'href',
+      '/wallet',
+    )
+    expect(screen.getByText(/An AI summary costs/)).toHaveTextContent('₹2')
+    expect(screen.queryByRole('button', { name: 'Get an AI summary' })).not.toBeInTheDocument()
+    expect(screen.getByText('Build your emergency fund')).toBeInTheDocument()
   })
 })

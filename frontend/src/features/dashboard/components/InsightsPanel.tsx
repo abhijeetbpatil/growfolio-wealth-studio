@@ -1,7 +1,18 @@
 import { Link } from '@tanstack/react-router'
-import { CircleAlert, CircleCheck, Eye, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
+import {
+  CircleAlert,
+  CircleCheck,
+  Eye,
+  LoaderCircle,
+  Lock,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { AiPrice } from '@/features/ai/components/AiAccess'
+import { useAiFeature, useExposed } from '@/features/ai/hooks/useAiAccess'
+import { formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { useRefreshInsights } from '../hooks/useDashboard'
@@ -30,6 +41,8 @@ export function InsightsPanel({ insights }: { insights: Insights }) {
   const refresh = useRefreshInsights()
   const busy = insights.refreshing || refresh.isPending
   const ai = insights.source === 'ai'
+  const { feature, balance } = useAiFeature('insights.refresh')
+  useExposed('insights.refresh', insights.ai_enabled)
 
   return (
     <section
@@ -89,12 +102,32 @@ export function InsightsPanel({ insights }: { insights: Insights }) {
             'Based on your figures as they are now.'
           )}
         </p>
-        {insights.ai_enabled ? (
-          <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={busy}>
-            <RefreshCw aria-hidden />
-            {ai ? 'Refresh summary' : 'Get an AI summary'}
-          </Button>
-        ) : null}
+        {!insights.ai_enabled ? null : feature && !feature.allowed ? (
+          <p className="flex items-center gap-2">
+            <Lock className="size-4 shrink-0" aria-hidden />
+            {feature.reason === 'top_up' ? (
+              <span>
+                An AI summary costs <span className="num">{formatMoney(feature.price_inr)}</span>.{' '}
+                <Link
+                  to="/wallet"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Add money to your wallet
+                </Link>
+              </span>
+            ) : (
+              feature.message
+            )}
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            {feature ? <AiPrice feature={feature} balance={balance} unit="summary" /> : null}
+            <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={busy}>
+              <RefreshCw aria-hidden />
+              {ai ? 'Refresh summary' : 'Get an AI summary'}
+            </Button>
+          </div>
+        )}
         <p className="basis-full text-xs">{insights.disclaimer}</p>
       </footer>
     </section>

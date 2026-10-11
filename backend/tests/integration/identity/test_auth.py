@@ -31,7 +31,7 @@ async def test_register_login_me(client: AsyncClient, tenant: Tenant) -> None:
     token = await login(client, "NEW@example.com")
     me = await client.get("/api/v1/auth/me", headers=auth(token))
     assert me.status_code == 200
-    assert me.json()["permissions"] == []
+    assert me.json()["permissions"] == ["ai.use"]  # members may use AI, paid from their wallet
 
 
 async def test_register_duplicate_email(client: AsyncClient, make_user) -> None:  # type: ignore[no-untyped-def]

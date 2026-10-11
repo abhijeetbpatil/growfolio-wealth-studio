@@ -1,28 +1,44 @@
 # AI agents
 
-Growfolio has two AI features. Both are optional: with no model key set, the product works fully and the
-AI parts say they're off.
+Growfolio's AI features are optional: with no model key set, the product works fully and the AI parts say
+they're off. Every feature is in one registry, gated by role permissions and paid per use from the wallet.
 
-| Feature | Where | What it does |
-|---|---|---|
-| **Insights** | Dashboard, "Your check-in" | A short, prioritised read of the user's finances, written from their figures. |
-| **Copilot** | `/copilot`, "Ask Growfolio" | Chat about the user's own finances, answered from read-only tools and the calculators. |
+| Feature key | Who | Where | What it does | Default price |
+|---|---|---|---|---|
+| `copilot.chat` | Members | `/copilot`, "Ask Growfolio" | Chat about the user's own finances, from read-only tools and the calculators. | ₹3 per answer |
+| `insights.refresh` | Members | Dashboard, "Your check-in" | Rewrites the rules-based check-in in plain words. | ₹2 per summary |
+| `admin.blog.draft` | Staff | New blog post | A post draft from a topic and notes, with compliance findings. | ₹5 |
+| `admin.pick.draft` | Staff | New Smart Pick | A write-up from analyst notes, with compliance findings and unverified figures. | ₹5 |
+| `admin.audit.search` | Staff | Audit log | Turns a plain-words question into audit filters. | ₹1 |
+| `admin.sales.ask` | Staff | Sales | Answers questions about sales from the sales report. | ₹3 |
+
+Prices are defaults; the super admin changes them in AI operations. Roles holding `ai.unmetered` (both admin
+roles, by default) pay nothing.
 
 The core rule (from `CLAUDE.md`) holds throughout: **the model never computes money**. Every figure comes
 from the deterministic, tested Python services. The model explains, prioritises and phrases things.
 The server checks that each number it writes traces back to a figure it was given.
 
+The roadmap and the decisions behind this are in `docs/ai-native-plan.md`.
+
 Code lives in `backend/app/modules/ai/`:
 
 ```
-gateway.py        the only path to a model: routing, timeouts, retries, usage + cost
-guardrails.py     shared rules, PII scrubbing, number grounding, disclaimer
-facts.py          the allow-listed fact sheet the model sees
-agents/insights.py
-agents/copilot.py
-schemas.py        structured model outputs (drafts) and API schemas
-models.py         ai_usage, ai_insights, ai_conversations, ai_messages
-router.py         /api/v1/ai/* and /api/v1/admin/ai/usage
+domain/features.py         the registry: key, audience, permission, model tier, price, prompt version
+domain/access.py           who may use a feature right now, and why not (pure)
+domain/guardrails.py       shared rules, PII scrubbing, number grounding, disclaimer
+domain/compliance.py       lint for AI-drafted content: promises, advice, missing disclaimer/risks/exit
+application/metering.py    check access, charge the wallet on success, record events
+application/facts.py       the allow-listed fact sheet the model sees
+application/insights.py    dashboard insights
+application/copilot.py     Ask Growfolio
+application/assist.py      the four staff assistants
+application/operations.py  the AI operations report and settings
+infrastructure/gateway.py  the only path to a model: routing, timeouts, retries, usage + cost
+infrastructure/models.py   ai_usage, ai_events, ai_settings, ai_feature_settings, ai_insights,
+                           ai_conversations, ai_messages
+schemas/ai.py, admin.py    structured model outputs (drafts) and API schemas
+api/router.py              /api/v1/ai/* and /api/v1/admin/ai/*
 ```
 
 ## Stack
@@ -46,32 +62,84 @@ All three are in the mandated stack (`docs/prompt.txt`). Nothing else was added.
 | `AI_COPILOT_MODEL` | `openai/gpt-4o` | Stronger model; tool use and conversation. |
 | `AI_REQUEST_TIMEOUT_SECONDS` | `60` | Per model request. |
 
-`GET /api/v1/ai/status` returns `{enabled}`; the frontend uses it to show or hide the chat box and the
-refresh button.
+`GET /api/v1/ai/status` returns `{enabled}`. The kill switch, monthly budget, per-person daily limit and
+feature prices are runtime settings in the database (`ai_settings`, `ai_feature_settings`), not env vars;
+see [AI operations](#ai-operations).
 
 ## Gateway (`gateway.py`)
 
-Agents never construct models themselves. They call `gateway.agent(purpose, ...)` and `gateway.run(...)`.
+Agents never construct models themselves. They call `gateway.agent(feature, ...)` and `gateway.run(...)`.
 
-- **Routing:** `purpose` (`"insights"` or `"copilot"`) picks the model from config.
+- **Routing:** the feature's tier picks the model: `fast` is `AI_INSIGHTS_MODEL`, `smart` is `AI_COPILOT_MODEL`.
 - **Limits:**
   - `temperature=0.2`;
   - `max_tokens=1500`;
   - the configured timeout;
   - `num_retries=2`, so LiteLLM retries transient provider errors with backoff.
 - **Usage and cost:** every run writes an `ai_usage` row in the caller's transaction, failed runs included. A failed call still costs tokens, so its row is committed before the error is raised. The row holds:
-  - user, tenant and purpose;
+  - user, tenant, feature, capability (`purpose`) and prompt version;
   - model;
   - input and output tokens;
   - cost in USD;
   - latency;
-  - `ok` and `error_code`.
+  - `ok` and `error_code`;
+  - `charge_inr`, what the person paid (0 until charged).
 
   Cost is `0` when the model isn't in LiteLLM's price list; the tokens are still recorded.
 - **Failure:** any provider error or incomplete run raises `AIUnavailable` (HTTP 503, code `ai_unavailable`).
   The message is generic. The provider's error text never reaches the user, only the logs (by type).
 
-## Insights agent (`agents/insights.py`)
+## Access and metering (`domain/access.py`, `application/metering.py`)
+
+Every feature runs the same three steps:
+
+```python
+access = await metering.check(session, user, "copilot.chat")   # raises AIBlocked; nothing spent
+out, usage = await gateway.run(session, user, feature, agent, message)
+...validate and ground the output...
+await metering.charge(session, user, usage, access.price)       # only once the output is kept
+```
+
+`decide()` is pure and unit-tested. It checks in order, and the first failure is the reason shown:
+
+| Reason | Meaning | HTTP | Code |
+|---|---|---|---|
+| `ai_off` | No model key, or the kill switch is off | 503 | `ai_unavailable` |
+| `feature_off` | This feature is switched off | 503 | `ai_feature_off` |
+| `no_permission` | The role doesn't hold the feature's permission | 403 | `ai_no_permission` |
+| `budget` | This month's model spend reached the platform budget | 503 | `ai_budget` |
+| `daily_limit` | The person used their AI calls for today | 429 | `ai_daily_limit` |
+| `top_up` | The wallet doesn't cover the price | 402 | `ai_top_up` |
+
+- **Tiers.** Guests see the landing-page showcase only. Members (`ai.use`) pay per use; with ₹0 they see
+  the features locked with an "Add money" prompt. Admins (`ai.unmetered`) aren't charged, but the kill
+  switch, budget and daily limit still apply to them.
+- **Charging.** Only an output that's kept is charged: a failed or ungrounded run costs the person
+  nothing. The charge is an `ai_usage` wallet entry, idempotent on the usage id, written in the same
+  transaction as the output. If another tab spent the balance between the check and the charge, the answer
+  is given free and logged rather than failing after the work is done.
+- **Insights refresh** returns 202 after a check; the worker checks again and charges only if the
+  rewrite is kept.
+- **The budget** is the provider bill: model spend this calendar month (UTC) across every tenant. Default
+  $20.
+- **`GET /ai/access`** returns the balance, the disclaimer, and every feature the person can see with
+  `allowed`, `reason`, `message` and `price_inr`. Staff features are listed only to roles holding their
+  permission, so members never see them.
+
+### Events
+
+`POST /ai/events` with `{feature, event, ref_id?}` records what people do with AI output, once per person,
+feature, event, day and output (repeats are ignored):
+
+- `exposed`: the feature was shown. No `ref_id`.
+- `accepted`, `edited`, `rejected`: what happened to a draft (saved unchanged, saved changed, cancelled).
+- `helpful`, `not_helpful`: the thumbs under an answer.
+
+Everything but `exposed` must name one of the person's own results (`ref_id` is the `usage_id` every AI
+response carries); anything else is 404. Blocks are recorded server-side as `blocked`, with the reason, so
+the operations page shows demand that couldn't be served.
+
+## Insights agent (`application/insights.py`)
 
 The dashboard always has insights; AI only rewrites them.
 
@@ -86,7 +154,7 @@ The dashboard always has insights; AI only rewrites them.
 
    `GET /ai/insights` builds a rules payload from them, which needs no model and costs nothing.
 2. **AI version, queued.**
-   - On a user's first view, if AI is on, a Celery task (`refresh_insights`) is queued.
+   - On a user's first view, if they hold `ai.unmetered` and AI is allowed, a Celery task (`refresh_insights`) is queued. Paying members get an AI version only when they click refresh (and pay).
    - The worker runs the agent with `output_schema=InsightsDraft`: a headline, a summary, and up to six items, each with an area, tone, title and detail.
    - The model gets the fact sheet (below) and the signals, and is told to keep each signal's tone.
 3. **Grounding.** Every number in each item, the headline and the summary is checked against the figures sent
@@ -104,11 +172,11 @@ The dashboard always has insights; AI only rewrites them.
    - `POST /ai/insights/refresh` returns 202 and queues a rewrite. It is rate-limited to 5 per hour per user.
    - While one is pending it reports `refreshing: true`, so a second click doesn't requeue. The flag clears when the worker finishes, or after 5 minutes if the worker died.
    - The frontend polls every 4 s while refreshing.
-6. **Weekly.** Celery Beat runs `refresh_stale_insights` on Sundays at 22:00 UTC. It requeues insights older than 7 days, oldest first, up to 1000 per run. It is a no-op when AI is off. Only users who have opened the dashboard have a row, so inactive accounts cost nothing.
+6. **Weekly.** Celery Beat runs `refresh_stale_insights` on Sundays at 22:00 UTC. It requeues insights older than 7 days for users whose role holds `ai.unmetered`, oldest first, up to 1000 per run. Paying members are never refreshed without asking. It is a no-op when AI is off. Only users who have opened the dashboard have a row, so inactive accounts cost nothing.
 
 A model failure in the worker falls back to rules insights. It never raises, and the usage row records the failure.
 
-## Copilot agent (`agents/copilot.py`)
+## Copilot agent (`application/copilot.py`)
 
 `POST /ai/copilot` with `{message, conversation_id?}` returns the question and the answer, plus:
 - follow-up suggestions;
@@ -155,7 +223,7 @@ Numbers in the answer are checked against:
 
 Any that don't match are stored and returned as `unverified`. The UI shows a "Check before relying on this figure" note listing them. The answer is kept rather than dropped, because a chat answer that silently vanished would be worse than a flagged one.
 
-## Guardrails (`guardrails.py`, `facts.py`)
+## Guardrails (`domain/guardrails.py`, `application/facts.py`)
 
 - **Data minimisation.** The model sees an allow-listed fact sheet:
   - figures;
@@ -198,31 +266,97 @@ Written with `app.platform.audit.service.record` in the same transaction as the 
 | `ai.insights.generated` | Worker writes insights | `source`, `model`, `items`, `dropped` |
 | `ai.copilot.answered` | Each copilot answer | tool names called, count of unverified numbers |
 | `ai.conversation.deleted` | User deletes a conversation | none |
+| `ai.blog.drafted`, `ai.pick.drafted` | A staff draft is returned | finding codes, count of unverified numbers |
+| `ai.audit.searched` | Audit search returns filters | filters used, count dropped |
+| `ai.sales.answered` | A sales answer is returned | tool names called, count of unverified numbers |
+| `ai.settings.updated`, `ai.feature.updated` | An admin changes AI settings or a feature | what changed |
+
+AI charges are wallet entries (`ai_usage`), so they appear in the person's wallet history.
 
 Message content isn't copied into the audit log. It lives in `ai_messages`, which is deleted with the conversation.
 
-## Usage and cost report
+## Staff assistants (`application/assist.py`)
 
-`GET /api/v1/admin/ai/usage?days=30[&tenant_id=]` needs `ai.usage.read` (tenant admins and super admins).
-It returns:
-- calls, failures, tokens and cost overall;
-- the same, by purpose and by model;
-- calls and cost by day.
+`POST /api/v1/admin/ai/{blog-draft,pick-draft,audit-search,sales-ask}`. Each needs two permissions: the one for
+the screen it helps with (`content.manage`, `catalog.manage`, `audit.read`, `sales.read`), checked by the
+route, and the feature's AI permission, checked by metering so a refusal is recorded. Each returns `usage_id` and `charged_inr` with its result. Nothing is saved
+or published by the AI: drafts fill the editor's form, and the editor decides.
 
-Tenant admins see their own tenant. Super admins can pick a tenant, or see all when it's omitted. The admin console shows it at `/admin/ai-usage`.
+| Endpoint | Input | Output | Checks |
+|---|---|---|---|
+| `blog-draft` | `{topic, notes}` | Title, summary, Markdown body, tags, claims to verify | Compliance lint |
+| `pick-draft` | `{kind, instrument, notes}` (notes ≥ 20 chars) | Title, summary, thesis, risks, exit plan, horizon, claims to verify | Compliance lint; numbers not in the notes are `unverified` |
+| `audit-search` | `{question}` | Filters (`action`, `actor`, `start`, `end`) and a one-line explanation | Only filters the audit endpoint accepts and that can match are kept; the rest are listed as `dropped` |
+| `sales-ask` | `{question}` | An answer and up to 3 follow-ups | Numbers not in the tool results are `unverified` |
+
+- **Compliance** (`domain/compliance.py`, pure and unit-tested) flags promised returns ("guaranteed returns",
+  "no risk"), hype ("multibagger"), personal buy/sell instructions, a post about investing without the
+  market-risk line, and a pick with no risks or no exit plan. Findings are shown with the words that
+  triggered them; publishing stays the editor's call.
+- **Audit search never sees log entries.** The model gets today's date, the actions that exist in the
+  caller's tenant scope, and the question with PII scrubbed; it only chooses filters. An email in the
+  question is matched back on the server, never sent to the model.
+- **Sales questions** use two read-only tools, `get_sales` and `compare_sales`, over the same report as the
+  sales page, with the same tenant scoping. They return aggregates only: no customer names or emails.
+  Differences and percentages come from `compare_sales`, never the model.
+- **Input** is PII-scrubbed before it reaches the model.
+
+## AI operations
+
+`GET /api/v1/admin/ai/operations?days=30[&tenant_id=]` needs `ai.usage.read`. Per feature, for the period:
+people shown it, people who used it, adoption, calls, failures, blocks, accepted/edited/rejected,
+helpful/not helpful, model cost (USD), revenue (INR), and p50/p95 latency. It also returns the platform
+settings and this month's spend against the budget. Tenant admins see their tenant's usage; super admins
+pick a tenant, or see all. Settings and budget are platform-wide either way.
+
+`ai.manage` (super admin only) changes:
+
+- `PUT admin/ai/settings` with `{enabled, monthly_budget_usd, user_daily_limit}`: the kill switch, budget
+  (default $20) and per-person daily limit (default 50 calls).
+- `PUT admin/ai/features/{key}` with `{enabled, price_inr}`: switch one feature off, or change its price.
+
+Both are audited. The admin console shows this at `/admin/ai`.
 
 ## Frontend
 
+- **Access.** `aiAccessQuery` reads `GET /ai/access`; `useAiFeature(key)` picks one feature. Every AI
+  surface records `exposed` once when shown, and the access query is refreshed after each AI call so the
+  balance and locks stay current.
+- **Gating** (`features/ai/components/AiAccess.tsx`):
+  - `AiGate` renders nothing if the feature isn't listed (wrong role), its children if allowed,
+    `AiLocked` ("Add money to use AI", with the price and a wallet link) for `top_up`, and the reason's
+    message with a lock icon otherwise;
+  - `AiPrice` shows the price per use from the wallet next to each AI button, and nothing for unmetered
+    roles;
+  - `Feedback` is the helpful/not helpful pair under each result.
+- **Guests.** The landing page (`/`, `features/auth/pages/LandingPage.tsx`) includes `AiShowcase`: how an
+  answer is put together, how payment works, and the member features shown locked. It shows no sample AI
+  output and no prices, so nothing on it can drift from the real product. Signed-in visitors go straight to
+  the dashboard.
 - `features/dashboard`:
   - `InsightsPanel` shows each tone with an icon and a word ("Needs action", "Keep an eye on", "Going well"), so meaning doesn't rely on colour;
   - each item links to the relevant planner;
-  - the panel shows freshness, plus a refresh button when AI is on.
+  - the panel shows freshness, plus a refresh button with its price when AI is allowed, or the lock
+    reason when it isn't.
 - `features/ai`, the `/copilot` page:
   - a conversation list (a sheet on mobile);
   - starter questions and follow-up chips;
   - "Looked at: …" under each answer, and the unverified-figures caution;
   - a draft is kept if sending fails;
-  - an explanatory empty state when AI is off.
+  - an explanatory empty state when AI is off, and the locked state (no composer, starters disabled)
+    when the wallet is short.
+- **Staff assistants**, each inside `AiGate`, with findings, unverified figures and claims listed by
+  `AiReview` ("N things to check"):
+  - `BlogDraftAssist` above a new post's form. "Draft with AI" fills title, summary, body and tags,
+    asking before it replaces a body already written. Saving records `accepted` or `edited`; cancelling
+    records `rejected`.
+  - `PickDraftAssist` in the new Smart Pick form. It fills title, summary, horizon, instrument and the
+    research notes (why now, risks, when to exit), with the same outcome events.
+  - `AuditAsk` on the audit log: "Ask in plain words" sets the filters and says what it left out.
+  - `SalesAsk` on the sales page: answers, flagged figures, and follow-ups that ask again in one tap.
+- `/admin/ai`, AI operations: the per-feature report, plus the kill switch, budget, daily limit, and
+  per-feature on/off and price for super admins. `/admin/roles` is where the super admin assigns AI
+  permissions to roles.
 
 Answers arrive whole, with no streaming. A tool-using answer is checked for grounding before it's shown. Streaming would show text that might later be flagged. Revisit if latency becomes a complaint.
 
@@ -241,6 +375,12 @@ Tests never reach a real model:
 - the copilot flow: PII scrubbing, unverified numbers, follow-ups, ownership (404), deletion and audit;
 - validation;
 - tool scoping and parallel tool calls;
-- the admin usage report's RBAC.
+- metering (`test_ai_metering.py`): members pay per answer and admins don't, failed calls are free, a
+  balance spent elsewhere isn't overdrawn, the platform controls apply to everyone and only the super admin
+  sets them, events and the operations report;
+- the staff assistants (`test_ai_admin.py`): both permissions, compliance findings, figures not in the
+  notes, audit filters the log accepts, sales tools and answers.
 
-Signal and guardrail logic have unit tests alongside.
+Access decisions, compliance rules and guardrails have unit tests in `tests/unit/ai/`; dashboard signals
+have their own. Frontend tests mock `features/ai/services/access.api` (see `src/test/ai.ts`) and the
+assist services.

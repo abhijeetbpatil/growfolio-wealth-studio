@@ -1,5 +1,8 @@
 """Dashboard insights. Rule-based signals are always available; when AI is on, a model rewrites them into
-a short, prioritised read, which is checked against the user's figures before it's kept."""
+a short, prioritised read, which is checked against the user's figures before it's kept.
+
+Paid users get an AI version only when they ask (and pay); unmetered roles also get one automatically on
+their first view and from the weekly job."""
 
 import hashlib
 import json
@@ -11,7 +14,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.ai.application import metering
 from app.modules.ai.application.facts import fact_sheet
+from app.modules.ai.domain.features import FEATURES
 from app.modules.ai.domain.guardrails import RULES, grounded_set, ungrounded
 from app.modules.ai.infrastructure import gateway
 from app.modules.ai.infrastructure.models import AIInsight
@@ -20,9 +25,11 @@ from app.modules.dashboard.domain.signals import ACTION, THRESHOLDS, Facts, Sign
 from app.platform.audit.service import record
 from app.platform.deps import CurrentUser
 from app.platform.rate_limit import hit
+from app.platform.rbac import Permission
 
 log = logging.getLogger(__name__)
 
+FEATURE = FEATURES["insights.refresh"]
 STALE_AFTER = timedelta(days=7)
 REFRESH_TIMEOUT = timedelta(minutes=5)
 
@@ -67,10 +74,12 @@ def rules_payload(sigs: list[Signal]) -> dict[str, Any]:
 async def _ai_payload(
     session: AsyncSession, user: CurrentUser, data: dict[str, Any], sigs: list[Signal]
 ) -> tuple[dict[str, Any], str, int]:
-    """Runs the agent and keeps only what's grounded. Returns (payload, model, items dropped)."""
-    a = gateway.agent("insights", instructions=INSTRUCTIONS, output_schema=InsightsDraft)
+    """Runs the agent, keeps only what's grounded and charges for it. Returns (payload, model, items
+    dropped). Raises AIBlocked or AIUnavailable, both free."""
+    access = await metering.check(session, user, FEATURE.key)
+    a = gateway.agent(FEATURE, instructions=INSTRUCTIONS, output_schema=InsightsDraft)
     message = f"<figures>\n{json.dumps(data, indent=1)}\n</figures>\nWrite the check-in."
-    out = await gateway.run(session, user, "insights", a, message)
+    out, usage = await gateway.run(session, user, FEATURE, a, message)
     draft = out.content
     if not isinstance(draft, InsightsDraft):  # Agno hands back text when the schema didn't parse
         draft = InsightsDraft.model_validate_json(str(draft))
@@ -84,6 +93,7 @@ async def _ai_payload(
     dropped = len(draft.items) - len(items)
     if not items:
         raise gateway.AIUnavailable("No usable insights")
+    await metering.charge(session, user, usage, access.price)
     return (
         {
             "headline": fallback["headline"] if ungrounded(draft.headline, allowed) else draft.headline,
@@ -123,28 +133,35 @@ def _enqueue(user: CurrentUser) -> None:
 
 async def get_insights(session: AsyncSession, user: CurrentUser) -> InsightsOut:
     """Stored insights. Rule-based ones are rebuilt whenever figures change (free); AI ones are kept until
-    a refresh, and flagged stale meanwhile. A user's first view queues an AI version if AI is on."""
+    a refresh, and flagged stale meanwhile. An unmetered user's first view queues an AI version."""
     _, facts = await fact_sheet(session, user)
     h = _hash(facts)
     row = await _row(session, user)
-    first = row is None
+    auto = row is None and await _automatic(session, user)
     if row is None or (row.source == "rules" and row.facts_hash != h):
         if row is None:
             row = AIInsight(user_id=user.id, tenant_id=user.tenant_id)
             session.add(row)
         row.source, row.model, row.facts_hash, row.generated_at = "rules", None, h, _now()
         row.payload = rules_payload(signals(facts))
-        if first and gateway.enabled():
+        if auto:
             row.refresh_requested_at = _now()
         await session.commit()
-        if first and gateway.enabled():
+        if auto:
             _enqueue(user)
     return _out(row, h)
 
 
+async def _automatic(session: AsyncSession, user: CurrentUser) -> bool:
+    if Permission.AI_UNMETERED not in user.permissions:
+        return False
+    return (await metering.evaluate(session, user, FEATURE.key)).allowed
+
+
 async def request_refresh(session: AsyncSession, user: CurrentUser) -> InsightsOut:
-    if not gateway.enabled():
-        raise gateway.AIUnavailable("AI insights aren't set up on this server.")
+    """Queues an AI version. Access is checked now so the person hears at once if they can't have one;
+    the worker checks again and charges only if the write-up is kept."""
+    await metering.check(session, user, FEATURE.key)
     await hit(f"ai:insights:{user.id}", limit=5, window_seconds=3600)
     current = await get_insights(session, user)
     if current.refreshing:
@@ -164,7 +181,7 @@ async def refresh(session: AsyncSession, user: CurrentUser) -> None:
     try:
         payload, model, dropped = await _ai_payload(session, user, data, sigs)
         source = "ai"
-    except gateway.AIUnavailable:
+    except (gateway.AIUnavailable, metering.AIBlocked):
         payload, model, dropped, source = rules_payload(sigs), None, 0, "rules"
     row = await _row(session, user)
     if row is None:

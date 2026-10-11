@@ -11,7 +11,7 @@ import { isoDay } from '@/features/wealth/forms'
 import { formatDateTime, formatMoney } from '@/lib/format'
 
 import { formatCount, formatUsd } from '../format'
-import { auditQuery, usageQuery } from '../hooks/useAdminConsole'
+import { auditQuery, operationsQuery } from '../hooks/useAdminConsole'
 import { Actor } from '../components/Actor'
 
 // Only the total is needed, so ask for one row.
@@ -44,7 +44,7 @@ export function AdminOverviewPage() {
     ...adminPostsQuery({ status: 'draft', page: 0 }),
     enabled: can(me, 'content.manage'),
   })
-  const ai = useQuery({ ...usageQuery(30), enabled: can(me, 'ai.usage.read') })
+  const ai = useQuery({ ...operationsQuery(30), enabled: can(me, 'ai.usage.read') })
   const audit = useQuery({ ...auditQuery({ page: 0 }, 8), enabled: can(me, 'audit.read') })
 
   return (
@@ -100,11 +100,11 @@ export function AdminOverviewPage() {
           </Tile>
         ) : null}
         {can(me, 'ai.usage.read') ? (
-          <Tile to="/admin/ai-usage" title="AI usage" loading={ai.isPending} failed={ai.isError}>
+          <Tile to="/admin/ai" title="AI operations" loading={ai.isPending} failed={ai.isError}>
             {ai.data ? (
               <Figure
-                value={formatCount(ai.data.total.calls)}
-                note={`calls, about ${formatUsd(ai.data.total.cost_usd)}`}
+                value={formatCount(ai.data.features.reduce((n, f) => n + f.calls, 0))}
+                note={`calls in 30 days, about ${formatUsd(ai.data.cost_usd)}`}
               />
             ) : null}
           </Tile>

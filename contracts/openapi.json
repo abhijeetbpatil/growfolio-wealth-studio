@@ -1,6 +1,77 @@
 {
   "components": {
     "schemas": {
+      "AISettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "monthly_budget_usd": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Monthly Budget Usd"
+          },
+          "user_daily_limit": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "User Daily Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "monthly_budget_usd",
+          "user_daily_limit"
+        ],
+        "title": "AISettingsIn",
+        "type": "object"
+      },
+      "AISettingsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "month_cost_usd": {
+            "title": "Month Cost Usd",
+            "type": "string"
+          },
+          "monthly_budget_usd": {
+            "title": "Monthly Budget Usd",
+            "type": "string"
+          },
+          "user_daily_limit": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "User Daily Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "monthly_budget_usd",
+          "user_daily_limit",
+          "configured",
+          "month_cost_usd"
+        ],
+        "title": "AISettingsOut",
+        "type": "object"
+      },
       "AIStatusOut": {
         "properties": {
           "disclaimer": {
@@ -17,6 +88,32 @@
           "enabled"
         ],
         "title": "AIStatusOut",
+        "type": "object"
+      },
+      "AccessOut": {
+        "properties": {
+          "balance_inr": {
+            "title": "Balance Inr",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureAccessOut"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "required": [
+          "balance_inr",
+          "features"
+        ],
+        "title": "AccessOut",
         "type": "object"
       },
       "ActiveUpdate": {
@@ -70,6 +167,22 @@
           "reason"
         ],
         "title": "AdminEntryCreate",
+        "type": "object"
+      },
+      "AdminQuestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AdminQuestionIn",
         "type": "object"
       },
       "AdminSummary": {
@@ -259,6 +372,10 @@
           "answer": {
             "$ref": "#/components/schemas/MessageOut"
           },
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
           "conversation": {
             "$ref": "#/components/schemas/ConversationOut"
           },
@@ -274,7 +391,8 @@
         "required": [
           "conversation",
           "question",
-          "answer"
+          "answer",
+          "charged_inr"
         ],
         "title": "AskOut",
         "type": "object"
@@ -295,6 +413,65 @@
         ],
         "title": "AssetType",
         "type": "string"
+      },
+      "AuditFilters": {
+        "description": "Query parameters for GET /admin/audit.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "start",
+          "end"
+        ],
+        "title": "AuditFilters",
+        "type": "object"
       },
       "AuditPage": {
         "properties": {
@@ -444,6 +621,42 @@
           "request_id"
         ],
         "title": "AuditRow",
+        "type": "object"
+      },
+      "AuditSearchOut": {
+        "properties": {
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/AuditFilters"
+          },
+          "usage_id": {
+            "format": "uuid",
+            "title": "Usage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usage_id",
+          "charged_inr",
+          "filters",
+          "explanation",
+          "dropped"
+        ],
+        "title": "AuditSearchOut",
         "type": "object"
       },
       "Body_token_api_v1_auth_token_post": {
@@ -2080,7 +2293,8 @@
           "credit",
           "debit",
           "adjustment",
-          "purchase"
+          "purchase",
+          "ai_usage"
         ],
         "title": "EntryKind",
         "type": "string"
@@ -2255,6 +2469,46 @@
           }
         },
         "title": "EpfInput",
+        "type": "object"
+      },
+      "EventIn": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "enum": [
+              "exposed",
+              "accepted",
+              "edited",
+              "rejected",
+              "helpful",
+              "not_helpful"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "feature": {
+            "maxLength": 40,
+            "title": "Feature",
+            "type": "string"
+          },
+          "ref_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Id"
+          }
+        },
+        "required": [
+          "feature",
+          "event"
+        ],
+        "title": "EventIn",
         "type": "object"
       },
       "FaqCreate": {
@@ -2514,6 +2768,250 @@
         "title": "FdInput",
         "type": "object"
       },
+      "FeatureAccessOut": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "audience": {
+            "enum": [
+              "user",
+              "admin"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "price_inr": {
+            "title": "Price Inr",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ai_off",
+                  "feature_off",
+                  "no_permission",
+                  "budget",
+                  "daily_limit",
+                  "top_up"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "audience",
+          "allowed",
+          "reason",
+          "message",
+          "price_inr"
+        ],
+        "title": "FeatureAccessOut",
+        "type": "object"
+      },
+      "FeatureOperations": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "adoption": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adoption"
+          },
+          "audience": {
+            "enum": [
+              "user",
+              "admin"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "blocked": {
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "string"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "exposed_users": {
+            "title": "Exposed Users",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "helpful": {
+            "title": "Helpful",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "not_helpful": {
+            "title": "Not Helpful",
+            "type": "integer"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "permission": {
+            "title": "Permission",
+            "type": "string"
+          },
+          "price_inr": {
+            "title": "Price Inr",
+            "type": "string"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "revenue_inr": {
+            "title": "Revenue Inr",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "fast",
+              "smart"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "audience",
+          "permission",
+          "tier",
+          "enabled",
+          "price_inr",
+          "exposed_users",
+          "users",
+          "adoption",
+          "calls",
+          "failed",
+          "blocked",
+          "accepted",
+          "edited",
+          "rejected",
+          "helpful",
+          "not_helpful",
+          "cost_usd",
+          "revenue_inr",
+          "p50_ms",
+          "p95_ms"
+        ],
+        "title": "FeatureOperations",
+        "type": "object"
+      },
+      "FeatureSettingIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "price_inr": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Inr"
+          }
+        },
+        "required": [
+          "enabled",
+          "price_inr"
+        ],
+        "title": "FeatureSettingIn",
+        "type": "object"
+      },
       "FieldSpec": {
         "description": "Enough to render a form field and to describe a tool parameter to an agent.",
         "properties": {
@@ -2745,6 +3243,36 @@
           }
         },
         "title": "FinancialHealthInput",
+        "type": "object"
+      },
+      "FindingOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "excerpt"
+        ],
+        "title": "FindingOut",
         "type": "object"
       },
       "FireInput": {
@@ -4747,6 +5275,18 @@
             },
             "title": "Unverified",
             "type": "array"
+          },
+          "usage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Id"
           }
         },
         "required": [
@@ -5057,6 +5597,41 @@
           }
         },
         "title": "NpsInput",
+        "type": "object"
+      },
+      "OperationsOut": {
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureOperations"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "revenue_inr": {
+            "title": "Revenue Inr",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/AISettingsOut"
+          }
+        },
+        "required": [
+          "days",
+          "settings",
+          "cost_usd",
+          "revenue_inr",
+          "features"
+        ],
+        "title": "OperationsOut",
         "type": "object"
       },
       "Option": {
@@ -5389,16 +5964,185 @@
         "enum": [
           "users.read",
           "users.manage_roles",
+          "roles.manage",
           "content.manage",
           "catalog.manage",
           "wallet.manage",
           "sales.read",
           "audit.read",
           "ai.usage.read",
-          "tenants.manage"
+          "ai.manage",
+          "tenants.manage",
+          "ai.use",
+          "ai.unmetered",
+          "ai.content.draft",
+          "ai.picks.draft",
+          "ai.audit.search",
+          "ai.sales.ask"
         ],
         "title": "Permission",
         "type": "string"
+      },
+      "PermissionOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "key": {
+            "$ref": "#/components/schemas/Permission"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "platform_only": {
+            "title": "Platform Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "group",
+          "label",
+          "description",
+          "platform_only"
+        ],
+        "title": "PermissionOut",
+        "type": "object"
+      },
+      "PickDraft": {
+        "properties": {
+          "claims_to_verify": {
+            "description": "Facts, figures, tax rules or dates in the text that an editor must check before publishing.",
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Claims To Verify",
+            "type": "array"
+          },
+          "exit_plan": {
+            "description": "When to sell, switch or review.",
+            "maxLength": 500,
+            "title": "Exit Plan",
+            "type": "string"
+          },
+          "horizon": {
+            "description": "How long to hold, e.g. '3 to 5 years'.",
+            "maxLength": 50,
+            "title": "Horizon",
+            "type": "string"
+          },
+          "risks": {
+            "description": "What could go wrong. At least one.",
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Risks",
+            "type": "array"
+          },
+          "summary": {
+            "description": "What it is and who it suits, without naming it.",
+            "maxLength": 600,
+            "title": "Summary",
+            "type": "string"
+          },
+          "thesis": {
+            "description": "Why it fits now, from the research notes only.",
+            "maxLength": 2500,
+            "title": "Thesis",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "summary",
+          "thesis",
+          "risks",
+          "exit_plan",
+          "horizon"
+        ],
+        "title": "PickDraft",
+        "type": "object"
+      },
+      "PickDraftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "instrument": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Instrument",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RecommendationKind"
+          },
+          "notes": {
+            "maxLength": 6000,
+            "minLength": 20,
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "instrument",
+          "notes"
+        ],
+        "title": "PickDraftIn",
+        "type": "object"
+      },
+      "PickDraftOut": {
+        "properties": {
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/PickDraft"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "unverified": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unverified",
+            "type": "array"
+          },
+          "usage_id": {
+            "format": "uuid",
+            "title": "Usage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usage_id",
+          "charged_inr",
+          "draft",
+          "findings",
+          "unverified"
+        ],
+        "title": "PickDraftOut",
+        "type": "object"
       },
       "PlanCreate": {
         "additionalProperties": false,
@@ -6474,6 +7218,107 @@
           "body"
         ],
         "title": "PostDetail",
+        "type": "object"
+      },
+      "PostDraft": {
+        "properties": {
+          "body": {
+            "description": "Markdown. Short sections with headings.",
+            "maxLength": 20000,
+            "title": "Body",
+            "type": "string"
+          },
+          "claims_to_verify": {
+            "description": "Facts, figures, tax rules or dates in the text that an editor must check before publishing.",
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Claims To Verify",
+            "type": "array"
+          },
+          "summary": {
+            "description": "One or two sentences for the post list.",
+            "maxLength": 500,
+            "title": "Summary",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "maxLength": 30,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "summary",
+          "body",
+          "tags"
+        ],
+        "title": "PostDraft",
+        "type": "object"
+      },
+      "PostDraftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "topic": {
+            "maxLength": 300,
+            "minLength": 5,
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "title": "PostDraftIn",
+        "type": "object"
+      },
+      "PostDraftOut": {
+        "properties": {
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/PostDraft"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "usage_id": {
+            "format": "uuid",
+            "title": "Usage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usage_id",
+          "charged_inr",
+          "draft",
+          "findings"
+        ],
+        "title": "PostDraftOut",
         "type": "object"
       },
       "PostRow": {
@@ -8545,19 +9390,88 @@
         "title": "RiskAppetite",
         "type": "string"
       },
-      "Role": {
-        "enum": [
-          "user",
-          "tenant_admin",
-          "super_admin"
+      "RoleIn": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "maxItems": 17,
+            "title": "Permissions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
         ],
-        "title": "Role",
-        "type": "string"
+        "title": "RoleIn",
+        "type": "object"
+      },
+      "RoleOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "boolean"
+          },
+          "is_builtin": {
+            "title": "Is Builtin",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "user_count": {
+            "title": "User Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "is_builtin",
+          "editable",
+          "permissions",
+          "user_count"
+        ],
+        "title": "RoleOut",
+        "type": "object"
       },
       "RoleUpdate": {
         "properties": {
           "role": {
-            "$ref": "#/components/schemas/Role"
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Role",
+            "type": "string"
           }
         },
         "required": [
@@ -8647,6 +9561,46 @@
           "total"
         ],
         "title": "SaleRow",
+        "type": "object"
+      },
+      "SalesAnswerOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "follow_ups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Follow Ups",
+            "type": "array"
+          },
+          "unverified": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unverified",
+            "type": "array"
+          },
+          "usage_id": {
+            "format": "uuid",
+            "title": "Usage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usage_id",
+          "charged_inr",
+          "answer",
+          "follow_ups",
+          "unverified"
+        ],
+        "title": "SalesAnswerOut",
         "type": "object"
       },
       "SalesKpis": {
@@ -11077,109 +12031,6 @@
         "title": "UlipVsMfInput",
         "type": "object"
       },
-      "UsageDay": {
-        "properties": {
-          "calls": {
-            "title": "Calls",
-            "type": "integer"
-          },
-          "cost_usd": {
-            "title": "Cost Usd",
-            "type": "string"
-          },
-          "day": {
-            "format": "date",
-            "title": "Day",
-            "type": "string"
-          }
-        },
-        "required": [
-          "day",
-          "calls",
-          "cost_usd"
-        ],
-        "title": "UsageDay",
-        "type": "object"
-      },
-      "UsageLine": {
-        "properties": {
-          "calls": {
-            "title": "Calls",
-            "type": "integer"
-          },
-          "cost_usd": {
-            "title": "Cost Usd",
-            "type": "string"
-          },
-          "failed": {
-            "title": "Failed",
-            "type": "integer"
-          },
-          "input_tokens": {
-            "title": "Input Tokens",
-            "type": "integer"
-          },
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "output_tokens": {
-            "title": "Output Tokens",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "key",
-          "calls",
-          "failed",
-          "input_tokens",
-          "output_tokens",
-          "cost_usd"
-        ],
-        "title": "UsageLine",
-        "type": "object"
-      },
-      "UsageOut": {
-        "properties": {
-          "by_day": {
-            "items": {
-              "$ref": "#/components/schemas/UsageDay"
-            },
-            "title": "By Day",
-            "type": "array"
-          },
-          "by_model": {
-            "items": {
-              "$ref": "#/components/schemas/UsageLine"
-            },
-            "title": "By Model",
-            "type": "array"
-          },
-          "by_purpose": {
-            "items": {
-              "$ref": "#/components/schemas/UsageLine"
-            },
-            "title": "By Purpose",
-            "type": "array"
-          },
-          "days": {
-            "title": "Days",
-            "type": "integer"
-          },
-          "total": {
-            "$ref": "#/components/schemas/UsageLine"
-          }
-        },
-        "required": [
-          "days",
-          "total",
-          "by_purpose",
-          "by_model",
-          "by_day"
-        ],
-        "title": "UsageOut",
-        "type": "object"
-      },
       "UserOut": {
         "properties": {
           "email": {
@@ -11401,10 +12252,161 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/v1/admin/ai/usage": {
+    "/api/v1/admin/ai/audit-search": {
+      "post": {
+        "description": "Turns a question into filters for GET /admin/audit. The model never sees log entries.",
+        "operationId": "audit_search_api_v1_admin_ai_audit_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminQuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Audit Search",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/blog-draft": {
+      "post": {
+        "description": "A blog post draft with compliance findings to fix before publishing.",
+        "operationId": "blog_draft_api_v1_admin_ai_blog_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Blog Draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/features/{key}": {
+      "put": {
+        "operationId": "put_feature_api_v1_admin_ai_features__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureSettingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureOperations"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Feature",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/operations": {
       "get": {
-        "description": "Calls, tokens and cost for the admin's tenant (super admins: any tenant, or all when omitted).",
-        "operationId": "usage_api_v1_admin_ai_usage_get",
+        "description": "Per feature: adoption, outcomes, ratings, cost, revenue and latency, plus the platform settings.",
+        "operationId": "get_operations_api_v1_admin_ai_operations_get",
         "parameters": [
           {
             "in": "query",
@@ -11441,7 +12443,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UsageOut"
+                  "$ref": "#/components/schemas/OperationsOut"
                 }
               }
             },
@@ -11463,7 +12465,172 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Usage",
+        "summary": "Get Operations",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/pick-draft": {
+      "post": {
+        "description": "A Smart Pick write-up from research notes, with compliance findings and figures not in the notes.",
+        "operationId": "pick_draft_api_v1_admin_ai_pick_draft_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Pick Draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/sales-ask": {
+      "post": {
+        "description": "Answers a question about sales from the sales report, in your scope. No customer details.",
+        "operationId": "sales_ask_api_v1_admin_ai_sales_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminQuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Sales Ask",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_admin_ai_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Settings",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "The kill switch, the monthly budget and the per-person daily limit. These apply to everyone.",
+        "operationId": "put_settings_api_v1_admin_ai_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AISettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AISettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Settings",
         "tags": [
           "admin"
         ]
@@ -13025,6 +14192,205 @@
         ]
       }
     },
+    "/api/v1/admin/roles": {
+      "get": {
+        "operationId": "list_roles_api_v1_admin_roles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoleOut"
+                  },
+                  "title": "Response List Roles Api V1 Admin Roles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Roles",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "create_role_api_v1_admin_roles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Role",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/permissions": {
+      "get": {
+        "operationId": "list_permissions_api_v1_admin_roles_permissions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionOut"
+                  },
+                  "title": "Response List Permissions Api V1 Admin Roles Permissions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Permissions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/roles/{key}": {
+      "delete": {
+        "operationId": "delete_role_api_v1_admin_roles__key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Role",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "update_role_api_v1_admin_roles__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Role",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/sales": {
       "get": {
         "operationId": "sales_report_api_v1_admin_sales_get",
@@ -14148,6 +15514,33 @@
         ]
       }
     },
+    "/api/v1/ai/access": {
+      "get": {
+        "description": "Every AI feature with whether this person can use it now, why not, and its price for them. Locked\nfeatures are shown, not hidden, so the app can say how to unlock them.",
+        "operationId": "access_api_v1_ai_access_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Access",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/ai/conversations": {
       "get": {
         "operationId": "list_conversations_api_v1_ai_conversations_get",
@@ -14306,6 +15699,46 @@
           }
         ],
         "summary": "Ask",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/events": {
+      "post": {
+        "description": "Records that a feature was seen, or what happened to one of the person's AI results.",
+        "operationId": "post_event_api_v1_ai_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Post Event",
         "tags": [
           "ai"
         ]

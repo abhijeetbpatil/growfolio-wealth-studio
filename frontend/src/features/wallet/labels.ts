@@ -5,4 +5,5 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   debit: 'Money taken out',
   adjustment: 'Balance corrected',
   purchase: 'Smart Picks purchase',
+  ai_usage: 'AI feature',
 }

@@ -148,7 +148,7 @@ Conventions:
 | Traces | OpenTelemetry auto-instrumentation for FastAPI, SQLAlchemy, Redis, httpx (LLM calls) and Celery, with producer-to-worker context propagation. Spans are exported over OTLP/HTTP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. |
 | Dashboards | `infra/observability`: Prometheus scrape config, plus Grafana with a provisioned datasource and the **Growfolio API** dashboard (traffic, error ratio, p95 by route, busiest routes, in-flight requests and DB pool). |
 
-AI cost and usage are business data, not telemetry. They're stored in `ai_usage` and shown on `/admin/ai-usage`.
+AI cost and usage are business data, not telemetry. They're stored in `ai_usage` and `ai_events` and shown on `/admin/ai` (AI operations).
 
 ## Technology additions
 

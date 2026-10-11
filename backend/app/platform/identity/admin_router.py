@@ -1,20 +1,21 @@
-"""Admin user management. Tenant admins are pinned to their tenant; only super admins grant super_admin."""
+"""Admin user management. Tenant admins are pinned to their tenant. Nobody can give or take away a role
+holding permissions they don't hold themselves, so role assignment can't be used to escalate."""
 
 import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
 from app.core.db import DbSession
 from app.platform.audit.service import record
-from app.platform.deps import CurrentUser, client_ip, require
-from app.platform.identity.models import User
+from app.platform.deps import CurrentUser, client_ip, load_permissions, require
+from app.platform.identity.models import AppRole, User
 from app.platform.identity.schemas import UserOut
 from app.platform.identity.service import revoke_all_for_user
 from app.platform.rbac import Permission, Role, scoped_tenant
-from app.shared.errors import Forbidden, NotFound
+from app.shared.errors import AppError, Forbidden, NotFound
 
 router = APIRouter(prefix="/admin/users", tags=["admin"])
 
@@ -25,7 +26,8 @@ class UserPage(BaseModel):
 
 
 class RoleUpdate(BaseModel):
-    role: Role
+    role: str = Field(min_length=1, max_length=40)
+    """A role key from GET /admin/roles."""
 
 
 class ActiveUpdate(BaseModel):
@@ -61,8 +63,8 @@ async def _target(session: DbSession, admin: CurrentUser, user_id: uuid.UUID) ->
         raise NotFound("User not found")
     if user.id == admin.id:
         raise Forbidden("You cannot change your own account here")
-    if user.role == Role.SUPER_ADMIN and admin.role != Role.SUPER_ADMIN:
-        raise Forbidden("Only a super admin can modify a super admin")
+    if not await load_permissions(session, user.role) <= admin.permissions:
+        raise Forbidden("This user's role has permissions you don't hold, so you can't change them")
     return user
 
 
@@ -75,8 +77,12 @@ async def set_role(
     admin: Annotated[CurrentUser, Depends(require(Permission.USERS_MANAGE_ROLES))],
 ) -> User:
     user = await _target(session, admin, user_id)
+    if await session.get(AppRole, body.role) is None:
+        raise AppError("That role doesn't exist", code="unknown_role")
     if body.role == Role.SUPER_ADMIN and admin.role != Role.SUPER_ADMIN:
         raise Forbidden("Only a super admin can grant super_admin")
+    if not await load_permissions(session, body.role) <= admin.permissions:
+        raise Forbidden("You can only give a role whose permissions you hold yourself")
     before = user.role
     user.role = body.role
     record(

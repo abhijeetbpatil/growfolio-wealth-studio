@@ -1,0 +1,94 @@
+"""Every AI feature in the product: who may use it, which model tier it runs on, and its default price.
+A feature is the unit of measurement too: usage, cost, outcomes and feedback are all reported per feature.
+Admins change prices and switch features off at runtime (`ai_feature_settings`); these are the defaults."""
+
+from decimal import Decimal
+from typing import Literal, NamedTuple
+
+from app.platform.rbac import Permission
+
+Tier = Literal["fast", "smart"]
+"""fast: the cheap model (AI_INSIGHTS_MODEL). smart: the stronger one (AI_COPILOT_MODEL)."""
+
+Capability = Literal["insights", "ask", "draft", "query"]
+"""The reusable capability behind a feature (docs/ai-native-plan.md §1); stored as `ai_usage.purpose`."""
+
+
+class Feature(NamedTuple):
+    key: str
+    label: str
+    audience: Literal["user", "admin"]
+    permission: Permission
+    capability: Capability
+    tier: Tier
+    price: Decimal
+    """Rupees per successful use, for anyone without `ai.unmetered`."""
+    prompt_version: str
+    """Bump when the instructions change, so quality can be compared across versions."""
+
+
+FEATURES: dict[str, Feature] = {
+    f.key: f
+    for f in [
+        Feature(
+            "copilot.chat",
+            "Copilot answer",
+            "user",
+            Permission.AI_USE,
+            "ask",
+            "smart",
+            Decimal("3.00"),
+            "copilot-1",
+        ),
+        Feature(
+            "insights.refresh",
+            "AI insights",
+            "user",
+            Permission.AI_USE,
+            "insights",
+            "fast",
+            Decimal("2.00"),
+            "insights-1",
+        ),
+        Feature(
+            "admin.blog.draft",
+            "Blog post draft",
+            "admin",
+            Permission.AI_CONTENT_DRAFT,
+            "draft",
+            "smart",
+            Decimal("5.00"),
+            "blog-draft-1",
+        ),
+        Feature(
+            "admin.pick.draft",
+            "Smart Pick write-up",
+            "admin",
+            Permission.AI_PICKS_DRAFT,
+            "draft",
+            "smart",
+            Decimal("5.00"),
+            "pick-draft-1",
+        ),
+        Feature(
+            "admin.audit.search",
+            "Audit search",
+            "admin",
+            Permission.AI_AUDIT_SEARCH,
+            "query",
+            "fast",
+            Decimal("1.00"),
+            "audit-search-1",
+        ),
+        Feature(
+            "admin.sales.ask",
+            "Sales questions",
+            "admin",
+            Permission.AI_SALES_ASK,
+            "query",
+            "smart",
+            Decimal("3.00"),
+            "sales-ask-1",
+        ),
+    ]
+}

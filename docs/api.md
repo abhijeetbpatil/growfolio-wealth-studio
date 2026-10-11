@@ -26,19 +26,30 @@ OAuth 2.0 with the password and refresh-token grants:
 ### Authorisation
 
 - **Every non-auth endpoint needs a signed-in user.**
-- **Admin endpoints** (`/api/v1/admin/...`) also need a permission:
+- **Permissions belong to roles, and roles are data.** Permission keys are fixed in code (`app/platform/rbac.py`), because endpoints name them. Which role holds which key lives in the `roles` and `role_permissions` tables, and only the super admin edits it (`admin/roles`). The three built-in roles can't be deleted or renamed; custom roles can be added. The table shows the defaults the migration seeds.
+- **Admin endpoints** (`/api/v1/admin/...`) and the AI features need a permission:
 
-  | Permission | `tenant_admin` | `super_admin` | Grants |
-  |---|---|---|---|
-  | `users.read` | ✓ | ✓ | List users |
-  | `users.manage_roles` | ✓ | ✓ | Change roles, activate and deactivate users. Never your own account, and only a super admin can modify a super admin or grant `super_admin`. |
-  | `content.manage` | ✓ | ✓ | Blog posts and FAQs |
-  | `catalog.manage` | ✓ | ✓ | Recommendation types, recommendations, coupons |
-  | `wallet.manage` | ✓ | ✓ | Credit and debit wallets (never your own) |
-  | `sales.read` | ✓ | ✓ | Sales dashboard and orders |
-  | `audit.read` | ✓ | ✓ | Audit log |
-  | `ai.usage.read` | ✓ | ✓ | AI usage and cost |
-  | `tenants.manage` | | ✓ | Create and edit tenants |
+  | Permission | `user` | `tenant_admin` | `super_admin` | Grants |
+  |---|---|---|---|---|
+  | `users.read` | | ✓ | ✓ | List users |
+  | `users.manage_roles` | | ✓ | ✓ | Change roles, activate and deactivate users. Never your own account, and only a super admin can modify a super admin or grant `super_admin`. |
+  | `content.manage` | | ✓ | ✓ | Blog posts and FAQs |
+  | `catalog.manage` | | ✓ | ✓ | Recommendation types, recommendations, coupons |
+  | `wallet.manage` | | ✓ | ✓ | Credit and debit wallets (never your own) |
+  | `sales.read` | | ✓ | ✓ | Sales dashboard and orders |
+  | `audit.read` | | ✓ | ✓ | Audit log |
+  | `ai.use` | ✓ | ✓ | ✓ | Copilot and AI insights, paid per use from the wallet |
+  | `ai.unmetered` | | ✓ | ✓ | AI use isn't charged. The kill switch, monthly budget and daily limit still apply. |
+  | `ai.content.draft` | | ✓ | ✓ | AI blog post drafts |
+  | `ai.picks.draft` | | ✓ | ✓ | AI Smart Pick write-ups |
+  | `ai.audit.search` | | ✓ | ✓ | Audit log search in plain words |
+  | `ai.sales.ask` | | ✓ | ✓ | Questions about sales |
+  | `ai.usage.read` | | ✓ | ✓ | AI operations report (adoption, outcomes, cost, latency) |
+  | `ai.manage` | | | ✓ | AI kill switch, budget, daily limit, feature prices. Platform-only. |
+  | `roles.manage` | | | ✓ | Create roles and assign permissions. Platform-only. |
+  | `tenants.manage` | | | ✓ | Create and edit tenants. Platform-only. |
+
+  Platform-only keys stay with the super admin: they can't be given to another role, whatever the table says.
 
 - **Tenant scope:** a tenant admin always acts on their own tenant, and a `tenant_id` parameter is ignored. A super admin can pass `tenant_id`; leaving it out means all tenants, where that makes sense.
 - **Ownership:** user data endpoints only ever see the caller's rows. Someone else's ID returns **404**, not 403.
@@ -62,12 +73,13 @@ Every error has the same envelope:
 |---|---|---|
 | 400 | `bad_request` or a specific code | A business rule failed, such as a coupon that's expired or an empty cart. |
 | 401 | `unauthorized` | A missing or expired token, or wrong credentials. Comes with `WWW-Authenticate: Bearer`. |
-| 403 | `forbidden`, `own_wallet`, … | Missing permission, or a rule like "not your own wallet". |
+| 403 | `forbidden`, `own_wallet`, `ai_no_permission`, … | Missing permission, or a rule like "not your own wallet". |
 | 404 | `not_found` | Missing, or not yours. |
+| 402 | `ai_top_up` | The wallet doesn't cover an AI feature's price. |
 | 409 | `conflict` | A duplicate slug, email, code or name, or a limit reached (such as saved plans). |
 | 422 | `validation_error` | Schema validation. `details` lists each field. |
-| 429 | `rate_limited` | A throttle tripped. Retry later. |
-| 503 | `unavailable` | A dependency is off, for example AI with no provider key. |
+| 429 | `rate_limited`, `ai_daily_limit` | A throttle tripped, or the person's AI calls for today ran out. Retry later. |
+| 503 | `unavailable`, `ai_unavailable`, `ai_feature_off`, `ai_budget` | A dependency is off: AI with no provider key or the kill switch on, one AI feature off, or the monthly AI budget spent. |
 | 500 | `internal_error` | A bug. Quote the `request_id` when reporting it. |
 
 ### Request IDs
@@ -104,6 +116,7 @@ Money-moving `POST`s, which are `marketplace/checkout` and admin wallet entries,
 | Coupon attempts at checkout | 30 per user per 10 minutes |
 | Ask Growfolio messages | 30 per user per hour |
 | Insight refreshes | 5 per user per hour |
+| AI calls of any kind | The platform daily limit per person (default 50), set in AI operations |
 
 ## Endpoint index
 
@@ -121,15 +134,16 @@ The full schemas are in the OpenAPI document. Paths are relative to `/api/v1`.
 | **Goals** | `GET/POST goals`, `GET goals/templates`, `GET/PATCH/DELETE goals/{id}` |
 | **Insurance** | `GET insurance`, `POST insurance/policies`, `PATCH/DELETE insurance/policies/{id}` |
 | **Tax** | `GET tax/years`, `POST tax/compute`, `GET/PUT/DELETE tax/plans/{financial_year}` |
-| **AI** | `GET ai/status`, `GET ai/insights`, `POST ai/insights/refresh`, `POST ai/copilot`, `GET ai/conversations`, `GET/DELETE ai/conversations/{id}` |
+| **AI** | `GET ai/status`, `GET ai/access`, `POST ai/events`, `GET ai/insights`, `POST ai/insights/refresh`, `POST ai/copilot`, `GET ai/conversations`, `GET/DELETE ai/conversations/{id}` |
 | **Marketplace** | `GET marketplace/types`, `GET marketplace/recommendations`, `GET marketplace/recommendations/{id}`, `GET/DELETE marketplace/cart`, `PUT/DELETE marketplace/cart/{rec_id}`, `POST marketplace/checkout`, `GET marketplace/purchases` |
 | **Wallet** | `GET wallet`, `GET wallet/entries` |
 | **Content** | `GET content/blog`, `GET content/blog/tags`, `GET content/blog/{slug}`, `GET content/faqs` |
-| **Admin: users and tenants** | `GET admin/users`, `PUT admin/users/{id}/role`, `PUT admin/users/{id}/active`, `GET/POST admin/tenants`, `GET/PATCH admin/tenants/{id}`, `PUT admin/tenants/{id}/active` |
+| **Admin: users, roles and tenants** | `GET admin/users`, `PUT admin/users/{id}/role`, `PUT admin/users/{id}/active`, `GET/POST admin/roles`, `GET admin/roles/permissions`, `PUT/DELETE admin/roles/{key}`, `GET/POST admin/tenants`, `GET/PATCH admin/tenants/{id}`, `PUT admin/tenants/{id}/active` |
 | **Admin: catalogue** | `admin/marketplace/types`, `admin/marketplace/recommendations`, `admin/marketplace/coupons` (list, create, read, update, delete) |
 | **Admin: money** | `GET admin/wallets`, `GET admin/wallets/summary`, `GET admin/wallets/export.csv`, `GET admin/wallets/{user_id}`, `GET/POST admin/wallets/{user_id}/entries`, `GET admin/sales`, `GET admin/sales/orders` |
 | **Admin: content** | `GET/POST admin/content/posts`, `GET/PATCH/DELETE admin/content/posts/{id}`, `GET/POST admin/content/faqs`, `PATCH/DELETE admin/content/faqs/{id}` |
-| **Admin: oversight** | `GET admin/audit`, `GET admin/audit/actions`, `GET admin/ai/usage` |
+| **Admin: oversight** | `GET admin/audit`, `GET admin/audit/actions` |
+| **Admin: AI** | `GET admin/ai/operations`, `GET/PUT admin/ai/settings`, `PUT admin/ai/features/{key}`, `POST admin/ai/blog-draft`, `POST admin/ai/pick-draft`, `POST admin/ai/audit-search`, `POST admin/ai/sales-ask` |
 
 ### Operational endpoints
 

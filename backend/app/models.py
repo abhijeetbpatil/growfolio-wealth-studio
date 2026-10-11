@@ -4,7 +4,15 @@ from fastapi import APIRouter
 
 from app.modules.ai.api.router import admin_router as admin_ai_router
 from app.modules.ai.api.router import router as ai_router
-from app.modules.ai.infrastructure.models import AIInsight, AIUsage, ChatMessage, Conversation
+from app.modules.ai.infrastructure.models import (
+    AIEvent,
+    AIFeatureSetting,
+    AIInsight,
+    AISettings,
+    AIUsage,
+    ChatMessage,
+    Conversation,
+)
 from app.modules.calculators.api.router import plans_router
 from app.modules.calculators.api.router import router as calculators_router
 from app.modules.calculators.infrastructure.models import SavedPlan
@@ -42,14 +50,19 @@ from app.modules.wealth.infrastructure.models import (
 from app.platform.audit.models import AuditLog
 from app.platform.audit.router import router as admin_audit_router
 from app.platform.identity.admin_router import router as admin_users_router
-from app.platform.identity.models import PasswordResetToken, RefreshToken, User
+from app.platform.identity.models import AppRole, PasswordResetToken, RefreshToken, RolePermission, User
+from app.platform.identity.roles_router import router as admin_roles_router
 from app.platform.identity.router import router as auth_router
 from app.platform.tenancy.admin_router import router as admin_tenants_router
 from app.platform.tenancy.models import Tenant
 
 __all__ = [
+    "AIEvent",
+    "AIFeatureSetting",
     "AIInsight",
+    "AISettings",
     "AIUsage",
+    "AppRole",
     "AuditLog",
     "BlogPost",
     "CartItem",
@@ -69,6 +82,7 @@ __all__ = [
     "Recommendation",
     "RecommendationType",
     "RefreshToken",
+    "RolePermission",
     "SavedPlan",
     "TaxPlan",
     "Tenant",
@@ -81,6 +95,7 @@ __all__ = [
 ROUTERS: list[APIRouter] = [
     auth_router,
     admin_users_router,
+    admin_roles_router,
     profile_router,
     calculators_router,
     plans_router,

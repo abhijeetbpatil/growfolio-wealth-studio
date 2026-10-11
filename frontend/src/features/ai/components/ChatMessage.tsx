@@ -2,6 +2,8 @@ import { TriangleAlert } from 'lucide-react'
 
 import type { Message } from '../types'
 
+import { Feedback } from './AiAccess'
+
 /** One turn. Answers show what they looked at and flag any figure the server couldn't trace to the
  *  user's own data, so a model slip is visible rather than trusted. */
 export function ChatMessage({
@@ -38,6 +40,7 @@ export function ChatMessage({
       {tools.length > 0 ? (
         <p className="text-xs text-muted-foreground">Looked at: {tools.join(', ')}</p>
       ) : null}
+      {message.usage_id ? <Feedback feature="copilot.chat" usageId={message.usage_id} /> : null}
     </div>
   )
 }

@@ -45,5 +45,7 @@ export const ADMIN_PERMISSIONS: readonly Permission[] = [
   'sales.read',
   'audit.read',
   'ai.usage.read',
+  'ai.manage',
+  'roles.manage',
   'tenants.manage',
 ]

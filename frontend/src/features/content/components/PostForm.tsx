@@ -8,12 +8,16 @@ import { FormError } from '@/components/shared/FormError'
 import { FormField } from '@/components/shared/FormField'
 import { TextareaField } from '@/components/shared/TextareaField'
 import { Button } from '@/components/ui/button'
+import { recordAiEvent } from '@/features/ai/hooks/useAiAccess'
+import type { PostDraftOut } from '@/features/ai/types'
 import { FormActions } from '@/features/wealth/components/EntitySheet'
 import { orNull } from '@/features/wealth/forms'
 import { applyServerErrors } from '@/lib/errors'
 
 import { useSavePost } from '../hooks/useContent'
 import type { PostAdmin } from '../types'
+
+import { BLOG_DRAFT, BlogDraftAssist } from './BlogDraftAssist'
 
 const Markdown = lazy(() => import('./Markdown'))
 
@@ -62,7 +66,8 @@ export function PostForm({ post, tenant, author, onDone }: Props) {
   const save = useSavePost()
   const [formError, setFormError] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
-  const { register, handleSubmit, setError, formState, control } = useForm<
+  const [drafted, setDrafted] = useState<PostDraftOut | null>(null)
+  const { register, handleSubmit, setError, setValue, getValues, formState, control } = useForm<
     Values,
     unknown,
     z.output<typeof schema>
@@ -93,97 +98,126 @@ export function PostForm({ post, tenant, author, onDone }: Props) {
           ? { id: post.id, body: { ...fields, ...(slug ? { slug } : {}) } }
           : { id: null, tenant, body: { ...fields, slug: orNull(slug) } },
       )
+      if (drafted) {
+        const d = drafted.draft
+        const kept =
+          v.title === d.title.trim() && v.summary === d.summary.trim() && v.body === d.body.trim()
+        void recordAiEvent(BLOG_DRAFT, kept ? 'accepted' : 'edited', drafted.usage_id)
+      }
       onDone()
     } catch (err) {
       setFormError(applyServerErrors(err, setError, FIELDS))
     }
   })
 
+  const applyDraft = (out: PostDraftOut) => {
+    if (
+      getValues('body').trim() &&
+      !window.confirm('Replace what you’ve written with the AI draft?')
+    )
+      return
+    const d = out.draft
+    const opts = { shouldDirty: true, shouldValidate: formState.isSubmitted }
+    setValue('title', d.title, opts)
+    setValue('summary', d.summary, opts)
+    setValue('body', d.body, opts)
+    setValue('tags', d.tags.join(', '), opts)
+    setPreview(false)
+    setDrafted(out)
+  }
+  const cancel = () => {
+    if (drafted) void recordAiEvent(BLOG_DRAFT, 'rejected', drafted.usage_id)
+    onDone()
+  }
+
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-5">
-      <FormError message={formError} />
-      <FormField label="Title" error={e.title} {...register('title')} />
-      <FormField
-        label="Web address"
-        hint={
-          post
-            ? 'Changing it breaks links people have already shared.'
-            : 'Leave blank to make one from the title.'
-        }
-        autoComplete="off"
-        spellCheck={false}
-        error={e.slug}
-        {...register('slug')}
-      />
-      <TextareaField
-        label="Summary"
-        hint="Shown on the blog list. One or two sentences."
-        rows={2}
-        error={e.summary}
-        {...register('summary')}
-      />
-
-      <div className="grid gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-muted-foreground">
-            Markdown: ## headings, **bold**, [links](https://…), lists. HTML is not shown.
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-pressed={preview}
-            onClick={() => setPreview((p) => !p)}
-          >
-            {preview ? 'Back to writing' : 'Preview'}
-          </Button>
-        </div>
-        {preview ? (
-          <div className="max-h-[32rem] overflow-y-auto rounded-md border bg-background p-4">
-            <Suspense fallback={<p className="text-muted-foreground">Loading preview…</p>}>
-              {body.trim() ? (
-                <Markdown>{body}</Markdown>
-              ) : (
-                <p className="text-muted-foreground">Nothing to preview yet.</p>
-              )}
-            </Suspense>
-          </div>
-        ) : (
-          <TextareaField
-            label="Post"
-            rows={16}
-            className="w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
-            error={e.body}
-            {...register('body')}
-          />
-        )}
-        {preview && e.body ? <p className="text-sm text-destructive">{e.body.message}</p> : null}
-      </div>
-
-      <FormField
-        label="Cover image address (optional)"
-        type="url"
-        placeholder="https://"
-        error={e.cover_image_url}
-        {...register('cover_image_url')}
-      />
-      <div className="grid gap-5 sm:grid-cols-2">
+    <div className="grid gap-6">
+      {post ? null : <BlogDraftAssist result={drafted} onDraft={applyDraft} />}
+      <form onSubmit={onSubmit} noValidate className="grid gap-5">
+        <FormError message={formError} />
+        <FormField label="Title" error={e.title} {...register('title')} />
         <FormField
-          label="Topics (optional)"
-          hint="Separate with commas, e.g. sip, tax"
+          label="Web address"
+          hint={
+            post
+              ? 'Changing it breaks links people have already shared.'
+              : 'Leave blank to make one from the title.'
+          }
           autoComplete="off"
-          error={e.tags}
-          {...register('tags')}
+          spellCheck={false}
+          error={e.slug}
+          {...register('slug')}
         />
-        <FormField label="Author" error={e.author_name} {...register('author_name')} />
-      </div>
-      <CheckboxField label="Feature at the top of the blog" {...register('is_featured')} />
-      <CheckboxField label="Published, so readers can see it" {...register('is_published')} />
-      <FormActions
-        pending={formState.isSubmitting}
-        label={post ? 'Save changes' : 'Add post'}
-        onCancel={onDone}
-      />
-    </form>
+        <TextareaField
+          label="Summary"
+          hint="Shown on the blog list. One or two sentences."
+          rows={2}
+          error={e.summary}
+          {...register('summary')}
+        />
+
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-muted-foreground">
+              Markdown: ## headings, **bold**, [links](https://…), lists. HTML is not shown.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-pressed={preview}
+              onClick={() => setPreview((p) => !p)}
+            >
+              {preview ? 'Back to writing' : 'Preview'}
+            </Button>
+          </div>
+          {preview ? (
+            <div className="max-h-[32rem] overflow-y-auto rounded-md border bg-background p-4">
+              <Suspense fallback={<p className="text-muted-foreground">Loading preview…</p>}>
+                {body.trim() ? (
+                  <Markdown>{body}</Markdown>
+                ) : (
+                  <p className="text-muted-foreground">Nothing to preview yet.</p>
+                )}
+              </Suspense>
+            </div>
+          ) : (
+            <TextareaField
+              label="Post"
+              rows={16}
+              className="w-full rounded-md border border-input bg-card px-3 py-2 font-mono text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive"
+              error={e.body}
+              {...register('body')}
+            />
+          )}
+          {preview && e.body ? <p className="text-sm text-destructive">{e.body.message}</p> : null}
+        </div>
+
+        <FormField
+          label="Cover image address (optional)"
+          type="url"
+          placeholder="https://"
+          error={e.cover_image_url}
+          {...register('cover_image_url')}
+        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField
+            label="Topics (optional)"
+            hint="Separate with commas, e.g. sip, tax"
+            autoComplete="off"
+            error={e.tags}
+            {...register('tags')}
+          />
+          <FormField label="Author" error={e.author_name} {...register('author_name')} />
+        </div>
+        <CheckboxField label="Feature at the top of the blog" {...register('is_featured')} />
+        <CheckboxField label="Published, so readers can see it" {...register('is_published')} />
+        <FormActions
+          pending={formState.isSubmitting}
+          label={post ? 'Save changes' : 'Add post'}
+          onCancel={cancel}
+        />
+      </form>
+    </div>
   )
 }

@@ -32,7 +32,7 @@ def _session() -> tuple[AsyncSession, AsyncEngine]:
 
 async def _refresh_insights(user_id: uuid.UUID) -> None:
     from app.modules.ai.application import insights
-    from app.platform.deps import CurrentUser
+    from app.platform.deps import as_current
     from app.platform.identity.models import User
 
     session, engine = _session()
@@ -40,9 +40,7 @@ async def _refresh_insights(user_id: uuid.UUID) -> None:
         user = await session.get(User, user_id)
         if user is None or not user.is_active:
             return
-        await insights.refresh(
-            session, CurrentUser(id=user.id, tenant_id=user.tenant_id, role=user.role, email=user.email)
-        )
+        await insights.refresh(session, await as_current(session, user))
     finally:
         await session.close()
         await engine.dispose()
@@ -57,12 +55,21 @@ def refresh_insights(user_id: str) -> None:
 async def _due_for_refresh() -> list[uuid.UUID]:
     from app.modules.ai.application.insights import STALE_AFTER
     from app.modules.ai.infrastructure.models import AIInsight
+    from app.platform.identity.models import RolePermission, User
+    from app.platform.rbac import Permission, Role
 
+    unmetered = select(RolePermission.role_key).where(RolePermission.permission == Permission.AI_UNMETERED)
     session, engine = _session()
     try:
         rows = await session.scalars(
             select(AIInsight.user_id)
-            .where(AIInsight.generated_at < datetime.now(UTC) - STALE_AFTER)
+            .join(User, User.id == AIInsight.user_id)
+            .where(
+                AIInsight.generated_at < datetime.now(UTC) - STALE_AFTER,
+                User.is_active,
+                # Paid users refresh (and pay) when they choose; only unmetered roles get the weekly run.
+                (User.role == Role.SUPER_ADMIN) | User.role.in_(unmetered),
+            )
             .order_by(AIInsight.generated_at)
             .limit(REFRESH_BATCH)
         )

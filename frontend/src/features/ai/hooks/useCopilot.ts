@@ -6,6 +6,8 @@ import { ApiError } from '@/lib/api/client'
 import * as svc from '../services/copilot.api'
 import type { ConversationDetail } from '../types'
 
+import { aiAccessQuery, isAiRefusal } from './useAiAccess'
+
 // Whether AI is configured only changes on deploy.
 export const aiStatusQuery = queryOptions({
   queryKey: ['ai', 'status'],
@@ -36,7 +38,12 @@ export function useAsk() {
         disclaimer: out.disclaimer,
         messages: [...(prev?.messages ?? []), out.question, out.answer],
       }))
+      if (Number(out.charged_inr) > 0) void qc.invalidateQueries({ queryKey: ['wallet'] })
+      void qc.invalidateQueries({ queryKey: aiAccessQuery.queryKey })
       return qc.invalidateQueries({ queryKey: conversationsQuery.queryKey, exact: true })
+    },
+    onError: (err) => {
+      if (isAiRefusal(err)) void qc.invalidateQueries({ queryKey: aiAccessQuery.queryKey })
     },
   })
 }

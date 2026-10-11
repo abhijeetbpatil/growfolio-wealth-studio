@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api/client'
 import { formatDateTime, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+import { SalesAsk } from '../components/SalesAsk'
 import { saleOrdersQuery, salesQuery } from '../hooks/useSales'
 import { ADMIN_PAGE_SIZE } from '../services/marketplace.api'
 import type { SalesReport } from '../types'
@@ -83,6 +84,8 @@ export function SalesPage() {
           </div>
         </div>
       </header>
+
+      <SalesAsk />
 
       {report.isError ? (
         <p role="alert" className="text-destructive">

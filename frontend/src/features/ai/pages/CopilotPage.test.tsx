@@ -11,16 +11,34 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { z } from 'zod'
 
+import * as access from '../services/access.api'
 import * as svc from '../services/copilot.api'
-import type { AskOut } from '../types'
+import type { AskOut, FeatureAccess } from '../types'
 import { CopilotPage } from './CopilotPage'
 
 vi.mock('../services/copilot.api')
+vi.mock('../services/access.api')
 
 const DISCLAIMER = 'Not investment advice.'
 
-function setup(enabled = true) {
+const chat: FeatureAccess = {
+  key: 'copilot.chat',
+  label: 'Copilot answer',
+  audience: 'user',
+  allowed: true,
+  reason: null,
+  message: null,
+  price_inr: '3.00',
+}
+
+function setup(enabled = true, feature: Partial<FeatureAccess> = {}, balance = '50.00') {
   vi.mocked(svc.fetchStatus).mockResolvedValue({ enabled, disclaimer: DISCLAIMER })
+  vi.mocked(access.fetchAccess).mockResolvedValue({
+    balance_inr: balance,
+    disclaimer: DISCLAIMER,
+    features: [{ ...chat, ...feature }],
+  })
+  vi.mocked(access.postEvent).mockResolvedValue(undefined)
   vi.mocked(svc.fetchConversations).mockResolvedValue([])
   const root = createRootRoute({ component: Outlet })
   const app = createRoute({ getParentRoute: () => root, id: '_app', component: Outlet })
@@ -62,8 +80,10 @@ const answer: AskOut = {
     follow_ups: ['How can I save more?'],
     tools: ['Net worth'],
     unverified: [],
+    usage_id: 'u1',
   },
   disclaimer: DISCLAIMER,
+  charged_inr: '3.00',
 }
 
 describe('CopilotPage', () => {
@@ -83,6 +103,25 @@ describe('CopilotPage', () => {
     expect(screen.getByRole('button', { name: 'How can I save more?' })).toBeInTheDocument()
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument()
     expect(router.state.location.search).toEqual({ c: 'c1' })
+    expect(access.postEvent).toHaveBeenCalledWith('copilot.chat', 'exposed', undefined)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Helpful' }))
+    expect(access.postEvent).toHaveBeenCalledWith('copilot.chat', 'helpful', 'u1')
+    expect(screen.getByRole('button', { name: 'Not helpful' })).toBeDisabled()
+  })
+
+  it('says what an answer costs before it is asked', async () => {
+    setup()
+    expect(await screen.findByText(/per answer from your wallet/)).toHaveTextContent('₹3')
+    expect(screen.getByText(/per answer from your wallet/)).toHaveTextContent('balance ₹50')
+  })
+
+  it('shows the assistant but locks it until there is money in the wallet', async () => {
+    setup(true, { allowed: false, reason: 'top_up', message: 'Add money.' }, '0.00')
+    expect(await screen.findByText('Add money to use AI')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to wallet' })).toHaveAttribute('href', '/wallet')
+    expect(screen.queryByLabelText('Your question')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'How am I doing overall?' })).toBeDisabled()
   })
 
   it('keeps the question and explains when the assistant is unavailable', async () => {

@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { useRefreshAccess } from '@/features/ai/hooks/useAiAccess'
 import { ApiError } from '@/lib/api/client'
 
 import * as svc from '../services/dashboard.api'
@@ -24,9 +25,12 @@ export const useInsights = () => useSuspenseQuery(insightsQuery).data
 
 export function useRefreshInsights() {
   const qc = useQueryClient()
+  const refreshAccess = useRefreshAccess()
   return useMutation({
     mutationFn: svc.refreshInsights,
     onSuccess: (data) => qc.setQueryData(insightsQuery.queryKey, data),
+    // The worker charges when the write-up lands; a refusal means access changed. Either way, recheck.
+    onSettled: refreshAccess,
     onError: (err: unknown) =>
       toast.error(err instanceof ApiError ? err.message : 'Could not refresh. Try again.'),
   })

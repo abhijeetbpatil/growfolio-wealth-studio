@@ -5,57 +5,24 @@ import asyncio
 import inspect
 import json
 import uuid
-from collections.abc import Callable
-from typing import Any
+from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
-from agno.models.litellm import LiteLLM
 from httpx import AsyncClient
-from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
-from app.models import AIInsight, AIUsage, AuditLog, ChatMessage, User
+from app.models import AIInsight, AIUsage, AuditLog, ChatMessage, User, WalletEntry
 from app.modules.ai.application import copilot, insights
-from app.modules.ai.infrastructure import gateway
-from app.platform.deps import CurrentUser
+from app.platform.deps import CurrentUser, as_current
 from app.platform.rbac import Role
-from tests.helpers import auth, login
-
-Mock = Callable[[Any], None]
-
-
-def _current(u: User) -> CurrentUser:
-    return CurrentUser(id=u.id, tenant_id=u.tenant_id, role=u.role, email=u.email)
+from tests.helpers import auth, fund, login
+from tests.integration.ai.conftest import Mock
 
 
-@pytest.fixture
-def queued(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    from app.worker import tasks
-
-    mock = MagicMock()
-    monkeypatch.setattr(tasks.refresh_insights, "delay", mock)
-    return mock
-
-
-@pytest.fixture
-def ai_on(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    """Turns AI on and sets what the 'model' replies: a dict (JSON), or a LiteLLM mock error string."""
-    monkeypatch.setattr(get_settings(), "openai_api_key", SecretStr("sk-test"))
-    reply: dict[str, Any] = {}
-
-    def model_for(_: str) -> LiteLLM:
-        r = reply["value"]
-        return LiteLLM(
-            id="openai/gpt-4o-mini",
-            api_key="sk-test",
-            request_params={"mock_response": r if isinstance(r, str) else json.dumps(r)},
-        )
-
-    monkeypatch.setattr(gateway, "model_for", model_for)
-    return lambda value: reply.update(value=value)
+async def _current(session: AsyncSession, u: User) -> CurrentUser:
+    return await as_current(session, u)
 
 
 # ---- Status and auth ------------------------------------------------------------------------
@@ -69,7 +36,10 @@ def ai_on(monkeypatch: pytest.MonkeyPatch) -> Mock:
         ("POST", "/api/v1/ai/insights/refresh"),
         ("POST", "/api/v1/ai/copilot"),
         ("GET", "/api/v1/ai/conversations"),
-        ("GET", "/api/v1/admin/ai/usage"),
+        ("GET", "/api/v1/ai/access"),
+        ("POST", "/api/v1/ai/events"),
+        ("GET", "/api/v1/admin/ai/operations"),
+        ("PUT", "/api/v1/admin/ai/settings"),
     ],
 )
 async def test_ai_endpoints_require_auth(client: AsyncClient, method: str, path: str) -> None:
@@ -121,7 +91,24 @@ async def test_insights_rules_follow_the_figures(client: AsyncClient, make_user,
     assert again["stale"] is False
 
 
-async def test_ai_insights_are_queued_generated_grounded_and_metered(
+async def test_unmetered_admins_get_ai_insights_on_first_view(
+    client: AsyncClient,
+    make_user,  # type: ignore[no-untyped-def]
+    queued: MagicMock,
+    ai_on: Mock,
+) -> None:
+    admin = await make_user("ta@example.com", Role.TENANT_ADMIN)
+    await make_user("member@example.com")
+    r = await client.get("/api/v1/ai/insights", headers=auth(await login(client, "ta@example.com")))
+    assert (r.json()["source"], r.json()["refreshing"]) == ("rules", True)
+    queued.assert_called_once_with(str(admin.id))
+    # A member's first view stays rule-based: they choose (and pay) when to get an AI version.
+    r = await client.get("/api/v1/ai/insights", headers=auth(await login(client, "member@example.com")))
+    assert r.json()["refreshing"] is False
+    assert queued.call_count == 1
+
+
+async def test_ai_insights_are_generated_grounded_and_charged(
     client: AsyncClient,
     session: AsyncSession,
     make_user,  # type: ignore[no-untyped-def]
@@ -133,10 +120,11 @@ async def test_ai_insights_are_queued_generated_grounded_and_metered(
     await client.patch(
         "/api/v1/profile", headers=h, json={"monthly_income": "100000", "monthly_expenses": "95000"}
     )
-
-    # First view: rule-based now, AI version queued.
-    r = (await client.get("/api/v1/ai/insights", headers=h)).json()
-    assert (r["source"], r["refreshing"]) == ("rules", True)
+    r = await client.post("/api/v1/ai/insights/refresh", headers=h)
+    assert (r.status_code, r.json()["error"]["code"]) == (402, "ai_top_up")
+    await fund(session, user, 10)
+    r = await client.post("/api/v1/ai/insights/refresh", headers=h)
+    assert (r.status_code, r.json()["refreshing"]) == (202, True)
     queued.assert_called_once_with(str(user.id))
 
     ai_on(
@@ -159,7 +147,7 @@ async def test_ai_insights_are_queued_generated_grounded_and_metered(
             ],
         }
     )
-    await insights.refresh(session, _current(user))
+    await insights.refresh(session, await _current(session, user))
 
     r = (await client.get("/api/v1/ai/insights", headers=h)).json()
     assert (r["source"], r["refreshing"], r["stale"]) == ("ai", False, False)
@@ -168,8 +156,12 @@ async def test_ai_insights_are_queued_generated_grounded_and_metered(
     assert r["items"][0]["action"] == "profile"
 
     usage = (await session.scalars(select(AIUsage).where(AIUsage.user_id == user.id))).all()
-    assert [(u.purpose, u.ok, u.model) for u in usage] == [("insights", True, "openai/gpt-4o-mini")]
-    assert usage[0].input_tokens > 0 and usage[0].cost_usd > 0
+    assert [(u.feature, u.purpose, u.ok, u.model, u.charge_inr) for u in usage] == [
+        ("insights.refresh", "insights", True, "openai/gpt-4o-mini", Decimal(2))
+    ]
+    assert usage[0].input_tokens > 0 and usage[0].cost_usd > 0 and usage[0].prompt_version == "insights-1"
+    entry = await session.scalar(select(WalletEntry).where(WalletEntry.kind == "ai_usage"))
+    assert entry is not None and (entry.amount, entry.balance_after) == (Decimal(-2), Decimal(8))
     log = await session.scalar(select(AuditLog).where(AuditLog.action == "ai.insights.generated"))
     assert log is not None and log.data == {
         "source": "ai",
@@ -191,6 +183,28 @@ async def test_ai_insights_are_queued_generated_grounded_and_metered(
     assert queued.call_count == 2
 
 
+async def test_insights_with_nothing_grounded_are_free(
+    session: AsyncSession,
+    make_user,  # type: ignore[no-untyped-def]
+    ai_on: Mock,
+) -> None:
+    user = await make_user("free@example.com")
+    await fund(session, user, 10)
+    ai_on(
+        {
+            "headline": "Fine.",
+            "summary": "Fine.",
+            "items": [{"area": "cash_flow", "tone": "watch", "title": "Save ₹98,765", "detail": "x"}],
+        }
+    )
+    await insights.refresh(session, await _current(session, user))
+    row = await session.scalar(select(AIInsight).where(AIInsight.user_id == user.id))
+    assert row is not None and row.source == "rules"
+    usage = await session.scalar(select(AIUsage).where(AIUsage.user_id == user.id))
+    assert usage is not None and usage.ok and usage.charge_inr == 0
+    assert await session.scalar(select(WalletEntry).where(WalletEntry.kind == "ai_usage")) is None
+
+
 async def test_model_failure_falls_back_to_rules_and_is_still_metered(
     client: AsyncClient,
     session: AsyncSession,
@@ -198,13 +212,13 @@ async def test_model_failure_falls_back_to_rules_and_is_still_metered(
     queued: MagicMock,
     ai_on: Mock,
 ) -> None:
-    user = await make_user("down@example.com")
+    user = await make_user("down@example.com", Role.TENANT_ADMIN)
     ai_on("litellm.RateLimitError")
-    await insights.refresh(session, _current(user))
+    await insights.refresh(session, await _current(session, user))
     row = await session.scalar(select(AIInsight).where(AIInsight.user_id == user.id))
     assert row is not None and row.source == "rules" and row.refresh_requested_at is None
     usage = await session.scalar(select(AIUsage).where(AIUsage.user_id == user.id))
-    assert usage is not None and (usage.ok, usage.error_code) == (False, "run_failed")
+    assert usage is not None and (usage.ok, usage.error_code, usage.charge_inr) == (False, "run_failed", 0)
 
 
 # ---- Copilot --------------------------------------------------------------------------------
@@ -216,8 +230,8 @@ async def test_copilot_conversation_flow(
     make_user,  # type: ignore[no-untyped-def]
     ai_on: Mock,
 ) -> None:
-    await make_user("chat@example.com")
-    await make_user("snoop@example.com")
+    await fund(session, await make_user("chat@example.com"), 100)
+    await fund(session, await make_user("snoop@example.com"), 100)
     h = auth(await login(client, "chat@example.com"))
     snoop = auth(await login(client, "snoop@example.com"))
 
@@ -237,6 +251,7 @@ async def test_copilot_conversation_flow(
     # The mocked model looked nothing up, so its figure can't be traced to the user's data.
     assert out["answer"]["unverified"] == ["12,345"]
     assert "isn't investment" in out["disclaimer"]
+    assert out["charged_inr"] == "3.00" and out["answer"]["usage_id"]
 
     ai_on({"answer": "Start with an emergency fund.", "follow_ups": []})
     r = await client.post(
@@ -285,7 +300,7 @@ async def test_copilot_tools_are_bound_to_the_requesting_user(
         json={"category": "cash", "name": "Bob's bank", "amount": "999999"},
     )
 
-    tools = {t.__name__: t for t in copilot.tools_for(session, _current(alice))}
+    tools = {t.__name__: t for t in copilot.tools_for(session, await _current(session, alice))}
     # No tool can be pointed at another user.
     for t in tools.values():
         assert set(inspect.signature(t).parameters) <= {"financial_year", "key", "inputs"}
@@ -304,53 +319,3 @@ async def test_copilot_tools_are_bound_to_the_requesting_user(
     assert bad["error"] == "invalid inputs" and bad["problems"]
     assert "Unknown calculator" in json.loads(tools["run_calculator"]("nope", {}))["error"]
     assert any(c["key"] == "sip" for c in json.loads(tools["list_calculators"]()))
-
-
-# ---- Admin usage ----------------------------------------------------------------------------
-
-
-async def test_usage_report_is_admin_only_and_tenant_scoped(
-    client: AsyncClient,
-    session: AsyncSession,
-    make_user,  # type: ignore[no-untyped-def]
-) -> None:
-    user = await make_user("u@example.com")
-    await make_user("admin@example.com", role=Role.TENANT_ADMIN)
-    session.add_all(
-        [
-            AIUsage(
-                user_id=user.id,
-                tenant_id=user.tenant_id,
-                purpose="copilot",
-                model="m",
-                input_tokens=100,
-                output_tokens=50,
-                cost_usd="0.001",
-                latency_ms=5,
-                ok=True,
-            ),
-            AIUsage(
-                user_id=user.id,
-                tenant_id=user.tenant_id,
-                purpose="insights",
-                model="m",
-                input_tokens=10,
-                output_tokens=0,
-                cost_usd="0",
-                latency_ms=5,
-                ok=False,
-                error_code="run_failed",
-            ),
-        ]
-    )
-    await session.flush()
-
-    assert (
-        await client.get("/api/v1/admin/ai/usage", headers=auth(await login(client, "u@example.com")))
-    ).status_code == 403
-    r = await client.get("/api/v1/admin/ai/usage", headers=auth(await login(client, "admin@example.com")))
-    assert r.status_code == 200, r.text
-    u = r.json()
-    assert (u["total"]["calls"], u["total"]["failed"], u["total"]["input_tokens"]) == (2, 1, 110)
-    assert [p["key"] for p in u["by_purpose"]] == ["copilot", "insights"]
-    assert len(u["by_day"]) == 1

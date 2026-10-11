@@ -1,7 +1,11 @@
+from decimal import Decimal
+
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Tenant
+from app.models import Tenant, User
+from app.modules.wallet.application.service import lock_wallet, post_entry
+from app.modules.wallet.domain.ledger import EntryKind
 from app.seed import seed_default_tenant
 
 PASSWORD = "correct-horse-battery"
@@ -33,3 +37,10 @@ async def other_tenant(session: AsyncSession, slug: str = "other") -> Tenant:
     session.add(other)
     await session.flush()
     return other
+
+
+async def fund(session: AsyncSession, u: User, amount: int) -> None:
+    """Puts money in a user's wallet."""
+    w = await lock_wallet(session, u.id, u.tenant_id)
+    post_entry(session, w, EntryKind.CREDIT, Decimal(amount), "Test top-up")
+    await session.flush()

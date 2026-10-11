@@ -4,9 +4,11 @@ type S = components['schemas']
 
 export type AuditRow = S['AuditRow']
 export type AuditPage = S['AuditPage']
-export type Usage = S['UsageOut']
-export type UsageLine = S['UsageLine']
-export type UsageDay = S['UsageDay']
+export type Operations = S['OperationsOut']
+export type FeatureOperations = S['FeatureOperations']
+export type AISettings = S['AISettingsOut']
+export type AISettingsInput = S['AISettingsIn']
+export type FeatureSettingInput = S['FeatureSettingIn']
 
 export interface AuditFilters {
   tenant?: string

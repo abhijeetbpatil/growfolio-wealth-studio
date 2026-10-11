@@ -23,8 +23,8 @@ export function WalletPage() {
             Your adviser adds money here, and you spend it on{' '}
             <Link to="/marketplace" className="text-primary underline underline-offset-4">
               Smart Picks
-            </Link>
-            . To add money, contact your adviser.
+            </Link>{' '}
+            and AI answers. To add money, contact your adviser.
           </p>
         </div>
         <div className="sm:text-right">

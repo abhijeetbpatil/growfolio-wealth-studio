@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 
@@ -7,14 +9,14 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { can, useMe } from '@/features/auth/hooks/useSession'
 
-import { PAGE_SIZE, useAdminUsers, useSetActive, useSetRole } from '../hooks/useAdminUsers'
-import type { AdminUser, Role } from '../types'
-
-const ROLE_LABEL: Record<Role, string> = {
-  user: 'Member',
-  tenant_admin: 'Tenant admin',
-  super_admin: 'Super admin',
-}
+import {
+  PAGE_SIZE,
+  rolesQuery,
+  useAdminUsers,
+  useSetActive,
+  useSetRole,
+} from '../hooks/useAdminUsers'
+import type { AdminUser } from '../types'
 
 export function AdminUsersPage() {
   const [q, setQ] = useState('')
@@ -29,7 +31,12 @@ export function AdminUsersPage() {
         <div>
           <h1 className="text-3xl font-semibold">Users</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {data ? `${data.total.toLocaleString('en-IN')} accounts` : ' '}
+            {data ? `${data.total.toLocaleString('en-IN')} accounts. ` : ''}
+            What each role can do is set under{' '}
+            <Link to="/admin/roles" className="underline underline-offset-4">
+              Roles
+            </Link>
+            .
           </p>
         </div>
         <div className="relative w-full sm:w-72">
@@ -119,12 +126,14 @@ function UserRow({ user }: { user: AdminUser }) {
   const me = useMe()
   const setRole = useSetRole()
   const setActive = useSetActive()
+  const { data: allRoles = [] } = useQuery(rolesQuery)
   const self = user.id === me.id
   const isSuper = me.role === 'super_admin'
   // Mirrors the API rules; the server enforces them regardless.
   const editable =
     can(me, 'users.manage_roles') && !self && (isSuper || user.role !== 'super_admin')
-  const roles = (Object.keys(ROLE_LABEL) as Role[]).filter((r) => isSuper || r !== 'super_admin')
+  const roles = allRoles.filter((r) => isSuper || r.key !== 'super_admin')
+  const label = (key: string) => allRoles.find((r) => r.key === key)?.name ?? key
   const name = `${user.first_name} ${user.last_name}`
 
   return (
@@ -142,17 +151,19 @@ function UserRow({ user }: { user: AdminUser }) {
             aria-label={`Role for ${name}`}
             value={user.role}
             disabled={setRole.isPending}
-            onChange={(e) => setRole.mutate({ id: user.id, role: e.target.value as Role })}
+            onChange={(e) =>
+              setRole.mutate({ id: user.id, role: e.target.value, label: label(e.target.value) })
+            }
             className="h-8 rounded-md border border-input bg-card px-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             {roles.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
+              <option key={r.key} value={r.key}>
+                {r.name}
               </option>
             ))}
           </select>
         ) : (
-          (ROLE_LABEL[user.role as Role] ?? user.role)
+          label(user.role)
         )}
       </td>
       <td className="px-4 py-3">

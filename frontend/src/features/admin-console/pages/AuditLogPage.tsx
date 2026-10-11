@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 import { actionOptions } from '../audit'
 import { Actor } from '../components/Actor'
+import { AuditAsk } from '../components/AuditAsk'
 import { auditActionsQuery, auditQuery } from '../hooks/useAdminConsole'
 import { AUDIT_PAGE_SIZE } from '../services/admin-console.api'
 import type { AuditRow } from '../types'
@@ -39,6 +40,10 @@ export function AuditLogPage() {
     ...auditQuery(filters),
     placeholderData: keepPreviousData,
   })
+  const options = actionOptions(actions.data ?? [])
+  // A prefix the AI chose may be narrower than the per-area ones listed.
+  if (action && !options.some((o) => o.value === action))
+    options.push({ value: action, label: action })
   // Every filter change starts again from the first page.
   const set =
     <T,>(fn: (v: T) => void) =>
@@ -60,11 +65,22 @@ export function AuditLogPage() {
         <TenantPicker value={tenant} emptyLabel="All tenants" onChange={set(setTenant)} />
       </header>
 
+      <AuditAsk
+        onFilters={(f) => {
+          setAction(f.action ?? '')
+          setActor(f.actor ?? '')
+          setRef('')
+          setStart(f.start ?? '')
+          setEnd(f.end ?? '')
+          setPage(0)
+        }}
+      />
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <NativeSelect
           label="Event"
           emptyLabel="Every event"
-          options={actionOptions(actions.data ?? [])}
+          options={options}
           value={action}
           onChange={(e) => set(setAction)(e.target.value)}
         />

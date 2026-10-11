@@ -8,6 +8,26 @@ from app.core.db import Base, Timestamps, UUIDPk
 from app.platform.rbac import Role
 
 
+class AppRole(Timestamps, Base):
+    """A role users can hold: the three built-in ones plus any the super admin creates."""
+
+    __tablename__ = "roles"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    description: Mapped[str] = mapped_column(String(300), default="")
+    is_builtin: Mapped[bool] = mapped_column(default=False)
+
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+
+    role_key: Mapped[str] = mapped_column(
+        ForeignKey("roles.key", ondelete="CASCADE", onupdate="CASCADE"), primary_key=True
+    )
+    permission: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+
 class User(UUIDPk, Timestamps, Base):
     __tablename__ = "users"
 
@@ -16,7 +36,9 @@ class User(UUIDPk, Timestamps, Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     first_name: Mapped[str] = mapped_column(String(100))
     last_name: Mapped[str] = mapped_column(String(100))
-    role: Mapped[str] = mapped_column(String(20), default=Role.USER)
+    role: Mapped[str] = mapped_column(
+        ForeignKey("roles.key", ondelete="RESTRICT", onupdate="CASCADE"), default=Role.USER, index=True
+    )
     is_active: Mapped[bool] = mapped_column(default=True)
     last_login_at: Mapped[datetime | None]
 

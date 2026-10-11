@@ -14,6 +14,7 @@ class EntryKind(StrEnum):
     DEBIT = "debit"  # admin takes money out
     ADJUSTMENT = "adjustment"  # admin corrects the balance to a stated figure
     PURCHASE = "purchase"  # checkout
+    AI_USAGE = "ai_usage"  # a paid AI feature, charged after a successful answer
 
 
 ADMIN_KINDS = frozenset({EntryKind.CREDIT, EntryKind.DEBIT, EntryKind.ADJUSTMENT})

@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { ApiError } from '@/lib/api/client'
 
+import { AiLocked, AiPrice } from '../components/AiAccess'
 import { ChatMessage, Thinking } from '../components/ChatMessage'
 import { Composer } from '../components/Composer'
 import { ConversationList } from '../components/ConversationList'
+import { useAiFeature, useExposed } from '../hooks/useAiAccess'
 import { conversationQuery, useAIStatus, useAsk } from '../hooks/useCopilot'
 import type { Message } from '../types'
 
@@ -28,7 +30,10 @@ export function CopilotPage() {
   const navigate = useNavigate()
   const status = useAIStatus()
   const ask = useAsk()
+  const { feature, balance } = useAiFeature('copilot.chat')
+  const locked = feature !== undefined && !feature.allowed
   const [historyOpen, setHistoryOpen] = useState(false)
+  useExposed('copilot.chat', status.enabled)
 
   // A question asked in this conversation that hasn't been answered yet.
   const pending =
@@ -99,9 +104,19 @@ export function CopilotPage() {
           ) : (
             <>
               {c ? (
-                <SavedThread id={c} pending={pending} onFollowUp={send} busy={ask.isPending} />
+                <SavedThread
+                  id={c}
+                  pending={pending}
+                  onFollowUp={send}
+                  busy={ask.isPending || locked}
+                />
               ) : (
-                <Thread messages={[]} pending={pending} onFollowUp={send} busy={ask.isPending} />
+                <Thread
+                  messages={[]}
+                  pending={pending}
+                  onFollowUp={send}
+                  busy={ask.isPending || locked}
+                />
               )}
               <FormError
                 message={
@@ -112,10 +127,15 @@ export function CopilotPage() {
                       : 'Couldn’t send that. Check your connection and try again.'
                 }
               />
-              <div className="grid gap-2">
-                <Composer onSend={send} busy={ask.isPending} />
-                <p className="text-xs text-muted-foreground">{status.disclaimer}</p>
-              </div>
+              {locked ? (
+                <AiLocked feature={feature} balance={balance} unit="answer" />
+              ) : (
+                <div className="grid gap-2">
+                  <Composer onSend={send} busy={ask.isPending} />
+                  {feature ? <AiPrice feature={feature} balance={balance} unit="answer" /> : null}
+                  <p className="text-xs text-muted-foreground">{status.disclaimer}</p>
+                </div>
+              )}
             </>
           )}
         </section>

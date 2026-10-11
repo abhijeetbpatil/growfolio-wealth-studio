@@ -9,6 +9,7 @@ import {
   CircleHelp,
   FileClock,
   Gauge,
+  KeyRound,
   Landmark,
   LayoutDashboard,
   LibraryBig,
@@ -94,6 +95,7 @@ export const NAV: NavGroup[] = [
         exact: true,
       },
       { to: '/admin/users', label: 'Users', icon: UsersRound, permission: 'users.read' },
+      { to: '/admin/roles', label: 'Roles', icon: KeyRound, permission: 'users.read' },
       { to: '/admin/tenants', label: 'Tenants', icon: Building2, permission: 'tenants.manage' },
       {
         to: '/admin/catalogue',
@@ -113,8 +115,8 @@ export const NAV: NavGroup[] = [
       },
       { to: '/admin/audit', label: 'Audit log', icon: FileClock, permission: 'audit.read' },
       {
-        to: '/admin/ai-usage',
-        label: 'AI usage',
+        to: '/admin/ai',
+        label: 'AI operations',
         icon: BotMessageSquare,
         permission: 'ai.usage.read',
       },

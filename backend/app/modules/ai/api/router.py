@@ -1,28 +1,43 @@
 import uuid
-from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import Integer, cast, func, select
+from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy import select
 
 from app.core.db import DbSession
-from app.modules.ai.application import copilot, insights
+from app.modules.ai.application import assist, copilot, insights, metering, operations
+from app.modules.ai.domain.access import MESSAGES
+from app.modules.ai.domain.features import FEATURES
 from app.modules.ai.infrastructure import gateway
-from app.modules.ai.infrastructure.models import AIUsage
+from app.modules.ai.schemas.admin import (
+    AdminQuestionIn,
+    AuditSearchOut,
+    PickDraftIn,
+    PickDraftOut,
+    PostDraftIn,
+    PostDraftOut,
+    SalesAnswerOut,
+)
 from app.modules.ai.schemas.ai import (
+    AccessOut,
+    AISettingsIn,
+    AISettingsOut,
     AIStatusOut,
     AskIn,
     AskOut,
     ConversationDetail,
     ConversationOut,
+    EventIn,
+    FeatureAccessOut,
+    FeatureOperations,
+    FeatureSettingIn,
     InsightsOut,
-    UsageDay,
-    UsageLine,
-    UsageOut,
+    OperationsOut,
 )
-from app.platform.deps import Authenticated, CurrentUser, require
-from app.platform.rbac import Permission, scoped_tenant
+from app.modules.wallet.infrastructure.models import Wallet
+from app.platform.deps import Authenticated, CurrentUser, client_ip, require
+from app.platform.rbac import Permission
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -30,6 +45,37 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 @router.get("/status", response_model=AIStatusOut)
 async def status(_: Authenticated) -> AIStatusOut:
     return AIStatusOut(enabled=gateway.enabled())
+
+
+@router.get("/access", response_model=AccessOut)
+async def access(user: Authenticated, session: DbSession) -> AccessOut:
+    """Every AI feature with whether this person can use it now, why not, and its price for them. Locked
+    features are shown, not hidden, so the app can say how to unlock them."""
+    decisions = await metering.access_all(session, user)
+    balance = await session.scalar(select(Wallet.balance).where(Wallet.user_id == user.id))
+    return AccessOut(
+        balance_inr=balance or Decimal(0),
+        features=[
+            FeatureAccessOut(
+                key=key,
+                label=f.label,
+                audience=f.audience,
+                allowed=d.allowed,
+                reason=d.reason,
+                message=MESSAGES[d.reason] if d.reason else None,
+                price_inr=d.price,
+            )
+            for key, f in FEATURES.items()
+            if (d := decisions[key]) and (f.audience == "user" or f.permission in user.permissions)
+        ],
+    )
+
+
+@router.post("/events", status_code=204)
+async def post_event(body: EventIn, user: Authenticated, session: DbSession) -> Response:
+    """Records that a feature was seen, or what happened to one of the person's AI results."""
+    await metering.outcome(session, user, body.feature, body.event, body.ref_id)
+    return Response(status_code=204)
 
 
 @router.get("/insights", response_model=InsightsOut)
@@ -68,58 +114,75 @@ async def delete_conversation(
     return Response(status_code=204)
 
 
-# ---- Admin: usage and cost ------------------------------------------------------------------
+# ---- Admin: AI operations -------------------------------------------------------------------
 
 admin_router = APIRouter(prefix="/admin/ai", tags=["admin"])
 
-
-def _line(key: str, row: Any) -> UsageLine:
-    return UsageLine(
-        key=key,
-        calls=row.calls,
-        failed=row.failed or 0,
-        input_tokens=row.input_tokens or 0,
-        output_tokens=row.output_tokens or 0,
-        cost_usd=row.cost_usd or Decimal(0),
-    )
+AIReader = Annotated[CurrentUser, Depends(require(Permission.AI_USAGE_READ))]
+AIManager = Annotated[CurrentUser, Depends(require(Permission.AI_MANAGE))]
 
 
-@admin_router.get("/usage", response_model=UsageOut)
-async def usage(
+@admin_router.get("/operations", response_model=OperationsOut)
+async def get_operations(
     session: DbSession,
-    admin: Annotated[CurrentUser, Depends(require(Permission.AI_USAGE_READ))],
+    admin: AIReader,
     days: Annotated[int, Query(ge=1, le=366)] = 30,
     tenant_id: uuid.UUID | None = None,
-) -> UsageOut:
-    """Calls, tokens and cost for the admin's tenant (super admins: any tenant, or all when omitted)."""
-    tenant = scoped_tenant(admin.role, admin.tenant_id, tenant_id)
-    since = datetime.now(UTC) - timedelta(days=days)
-    where = [AIUsage.created_at >= since, *([AIUsage.tenant_id == tenant] if tenant else [])]
-    totals = (
-        func.count().label("calls"),
-        func.sum(cast(~AIUsage.ok, Integer)).label("failed"),
-        func.sum(AIUsage.input_tokens).label("input_tokens"),
-        func.sum(AIUsage.output_tokens).label("output_tokens"),
-        func.sum(AIUsage.cost_usd).label("cost_usd"),
-    )
-    total = (await session.execute(select(*totals).where(*where))).one()
-    purposes = await session.execute(
-        select(AIUsage.purpose, *totals).where(*where).group_by(AIUsage.purpose).order_by(AIUsage.purpose)
-    )
-    models = await session.execute(
-        select(AIUsage.model, *totals).where(*where).group_by(AIUsage.model).order_by(AIUsage.model)
-    )
-    day = func.date(AIUsage.created_at)
-    by_day = await session.execute(
-        select(day.label("day"), func.count().label("calls"), func.sum(AIUsage.cost_usd).label("cost"))
-        .where(*where)
-        .group_by(day)
-        .order_by(day)
-    )
-    return UsageOut(
-        days=days,
-        total=_line("all", total),
-        by_purpose=[_line(r.purpose, r) for r in purposes],
-        by_model=[_line(r.model, r) for r in models],
-        by_day=[UsageDay(day=r.day, calls=r.calls, cost_usd=r.cost or Decimal(0)) for r in by_day],
-    )
+) -> OperationsOut:
+    """Per feature: adoption, outcomes, ratings, cost, revenue and latency, plus the platform settings."""
+    return await operations.operations(session, admin, days, tenant_id)
+
+
+@admin_router.get("/settings", response_model=AISettingsOut)
+async def get_settings(session: DbSession, _: AIReader) -> AISettingsOut:
+    return await operations.settings_out(session)
+
+
+@admin_router.put("/settings", response_model=AISettingsOut)
+async def put_settings(
+    body: AISettingsIn, request: Request, session: DbSession, admin: AIManager
+) -> AISettingsOut:
+    """The kill switch, the monthly budget and the per-person daily limit. These apply to everyone."""
+    return await operations.update_settings(session, admin, body, client_ip(request))
+
+
+@admin_router.put("/features/{key}", response_model=FeatureOperations)
+async def put_feature(
+    key: str, body: FeatureSettingIn, request: Request, session: DbSession, admin: AIManager
+) -> FeatureOperations:
+    return await operations.update_feature(session, admin, key, body, client_ip(request))
+
+
+# ---- Admin: AI assistants -------------------------------------------------------------------
+# Each needs the permission for the screen it helps with (checked here) and the AI permission for the
+# feature (checked by metering, so a refusal is recorded). Nothing is saved or changed: the result goes
+# back to the screen for a person to review.
+
+Editor = Annotated[CurrentUser, Depends(require(Permission.CONTENT_MANAGE))]
+Cataloguer = Annotated[CurrentUser, Depends(require(Permission.CATALOG_MANAGE))]
+Auditor = Annotated[CurrentUser, Depends(require(Permission.AUDIT_READ))]
+SalesReader = Annotated[CurrentUser, Depends(require(Permission.SALES_READ))]
+
+
+@admin_router.post("/blog-draft", response_model=PostDraftOut)
+async def blog_draft(body: PostDraftIn, session: DbSession, admin: Editor) -> PostDraftOut:
+    """A blog post draft with compliance findings to fix before publishing."""
+    return await assist.draft_post(session, admin, body)
+
+
+@admin_router.post("/pick-draft", response_model=PickDraftOut)
+async def pick_draft(body: PickDraftIn, session: DbSession, admin: Cataloguer) -> PickDraftOut:
+    """A Smart Pick write-up from research notes, with compliance findings and figures not in the notes."""
+    return await assist.draft_pick(session, admin, body)
+
+
+@admin_router.post("/audit-search", response_model=AuditSearchOut)
+async def audit_search(body: AdminQuestionIn, session: DbSession, admin: Auditor) -> AuditSearchOut:
+    """Turns a question into filters for GET /admin/audit. The model never sees log entries."""
+    return await assist.search_audit(session, admin, body)
+
+
+@admin_router.post("/sales-ask", response_model=SalesAnswerOut)
+async def sales_ask(body: AdminQuestionIn, session: DbSession, admin: SalesReader) -> SalesAnswerOut:
+    """Answers a question about sales from the sales report, in your scope. No customer details."""
+    return await assist.ask_sales(session, admin, body)

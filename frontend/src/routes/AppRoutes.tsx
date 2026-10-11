@@ -4,11 +4,11 @@ import {
   createRoute,
   lazyRouteComponent,
   notFound,
-  redirect,
 } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { Toaster } from '@/components/ui/sonner'
+import { aiAccessQuery } from '@/features/ai/hooks/useAiAccess'
 import {
   aiStatusQuery,
   conversationQuery,
@@ -67,9 +67,8 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  beforeLoad: () => {
-    throw redirect({ to: '/dashboard' })
-  },
+  beforeLoad: ({ context }) => redirectIfSignedIn(context),
+  component: lazyRouteComponent(() => import('@/features/auth/pages/LandingPage'), 'LandingPage'),
 })
 
 // ---- Public (signed-out) pages
@@ -166,6 +165,7 @@ const copilotRoute = createRoute({
   loader: ({ context: { queryClient }, deps }) =>
     Promise.all([
       queryClient.ensureQueryData(aiStatusQuery),
+      queryClient.ensureQueryData(aiAccessQuery),
       queryClient.ensureQueryData(conversationsQuery),
       deps.c
         ? queryClient.ensureQueryData(conversationQuery(deps.c)).catch((err: unknown) => {
@@ -176,10 +176,7 @@ const copilotRoute = createRoute({
           })
         : null,
     ]),
-  component: lazyRouteComponent(
-    () => import('@/features/ai/pages/CopilotPage'),
-    'CopilotPage',
-  ),
+  component: lazyRouteComponent(() => import('@/features/ai/pages/CopilotPage'), 'CopilotPage'),
 })
 
 const profileRoute = createRoute({
@@ -446,13 +443,23 @@ const adminAuditRoute = createRoute({
   ),
 })
 
-const adminAiUsageRoute = createRoute({
+const adminAiRoute = createRoute({
   getParentRoute: () => adminRoute,
-  path: 'ai-usage',
+  path: 'ai',
   beforeLoad: ({ context }) => requirePermission(context, 'ai.usage.read'),
   component: lazyRouteComponent(
-    () => import('@/features/admin-console/pages/AiUsagePage'),
-    'AiUsagePage',
+    () => import('@/features/admin-console/pages/AiOperationsPage'),
+    'AiOperationsPage',
+  ),
+})
+
+const adminRolesRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: 'roles',
+  beforeLoad: ({ context }) => requirePermission(context, 'users.read'),
+  component: lazyRouteComponent(
+    () => import('@/features/admin-users/pages/RolesPage'),
+    'RolesPage',
   ),
 })
 
@@ -557,8 +564,9 @@ export const routeTree = rootRoute.addChildren([
       adminBlogRoute,
       adminFaqsRoute,
       adminAuditRoute,
-      adminAiUsageRoute,
+      adminAiRoute,
       adminUsersRoute,
+      adminRolesRoute,
       adminTenantsRoute,
       adminCatalogueRoute,
       adminCouponsRoute,

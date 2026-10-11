@@ -15,7 +15,9 @@ from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.ai.application import metering
 from app.modules.ai.application.facts import fact_sheet
+from app.modules.ai.domain.features import FEATURES
 from app.modules.ai.domain.guardrails import RULES, grounded_set, scrub, ungrounded
 from app.modules.ai.infrastructure import gateway
 from app.modules.ai.infrastructure.models import ChatMessage, Conversation
@@ -37,6 +39,7 @@ from app.platform.deps import CurrentUser
 from app.platform.rate_limit import hit
 from app.shared.errors import AppError, Conflict, NotFound
 
+FEATURE = FEATURES["copilot.chat"]
 HISTORY = 12
 """Earlier messages sent with each question."""
 MAX_MESSAGES = 200
@@ -265,6 +268,7 @@ def _message_out(m: ChatMessage) -> MessageOut:
         follow_ups=m.meta.get("follow_ups", []),
         tools=m.meta.get("tools", []),
         unverified=m.meta.get("unverified", []),
+        usage_id=m.meta.get("usage_id"),
     )
 
 
@@ -290,8 +294,7 @@ async def _messages(
 
 
 async def ask(session: AsyncSession, user: CurrentUser, body: AskIn) -> AskOut:
-    if not gateway.enabled():
-        raise gateway.AIUnavailable("The AI assistant isn't set up on this server.")
+    access = await metering.check(session, user, FEATURE.key)
     await hit(f"ai:copilot:{user.id}", limit=30, window_seconds=3600)
 
     conv = await _owned(session, user, body.conversation_id) if body.conversation_id else None
@@ -307,14 +310,16 @@ async def ask(session: AsyncSession, user: CurrentUser, body: AskIn) -> AskOut:
     question = scrub(body.message)
     asked_at = _now()
     a = gateway.agent(
-        "copilot",
+        FEATURE,
         instructions=INSTRUCTIONS,
         tools=tools_for(session, user),
         output_schema=CopilotDraft,
         tool_call_limit=8,
     )
     prompt = [Message(role=m.role, content=m.content) for m in history]
-    out = await gateway.run(session, user, "copilot", a, [*prompt, Message(role="user", content=question)])
+    out, usage = await gateway.run(
+        session, user, FEATURE, a, [*prompt, Message(role="user", content=question)]
+    )
     draft = (
         out.content
         if isinstance(out.content, CopilotDraft)
@@ -346,7 +351,12 @@ async def ask(session: AsyncSession, user: CurrentUser, body: AskIn) -> AskOut:
         conversation_id=conv.id,
         role="assistant",
         content=draft.answer,
-        meta={"follow_ups": draft.follow_ups, "tools": tools, "unverified": unverified},
+        meta={
+            "follow_ups": draft.follow_ups,
+            "tools": tools,
+            "unverified": unverified,
+            "usage_id": str(usage.id),
+        },
         created_at=_now(),
     )
     session.add_all([q, ans])
@@ -360,8 +370,14 @@ async def ask(session: AsyncSession, user: CurrentUser, body: AskIn) -> AskOut:
         entity_id=conv.id,
         data={"tools": [t.tool_name for t in calls], "unverified": len(unverified)},
     )
+    await metering.charge(session, user, usage, access.price)
     await session.commit()
-    return AskOut(conversation=_conversation_out(conv), question=_message_out(q), answer=_message_out(ans))
+    return AskOut(
+        conversation=_conversation_out(conv),
+        question=_message_out(q),
+        answer=_message_out(ans),
+        charged_inr=usage.charge_inr,
+    )
 
 
 async def list_conversations(session: AsyncSession, user: CurrentUser) -> list[ConversationOut]:

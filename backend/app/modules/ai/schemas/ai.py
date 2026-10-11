@@ -1,10 +1,11 @@
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.modules.ai.domain.access import Reason
 from app.modules.ai.domain.guardrails import DISCLAIMER
 from app.modules.dashboard.domain.signals import Area, Tone
 
@@ -78,6 +79,8 @@ class MessageOut(BaseModel):
     """What the assistant looked at, from the server's record of tool calls."""
     unverified: list[str] = []
     """Figures in the answer that don't appear in anything the assistant looked at."""
+    usage_id: uuid.UUID | None = None
+    """Assistant only: the AI result to rate with POST /ai/events."""
 
 
 class ConversationOut(BaseModel):
@@ -95,30 +98,99 @@ class AskOut(BaseModel):
     conversation: ConversationOut
     question: MessageOut
     answer: MessageOut
+    charged_inr: Decimal
+    """Taken from the wallet for this answer; 0 for unmetered roles."""
     disclaimer: str = DISCLAIMER
+
+
+# ---- Access, metering and outcomes ----------------------------------------------------------
+
+
+class FeatureAccessOut(BaseModel):
+    key: str
+    label: str
+    audience: Literal["user", "admin"]
+    allowed: bool
+    reason: Reason | None
+    message: str | None
+    """Why it's locked, in words to show the person."""
+    price_inr: Decimal
+    """What one successful use costs this person; 0 for unmetered roles."""
+
+
+class AccessOut(BaseModel):
+    balance_inr: Decimal
+    features: list[FeatureAccessOut]
+    disclaimer: str = DISCLAIMER
+
+
+EventName = Literal["exposed", "accepted", "edited", "rejected", "helpful", "not_helpful"]
+
+
+class EventIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    feature: Annotated[str, StringConstraints(max_length=40)]
+    event: EventName
+    ref_id: uuid.UUID | None = None
+    """The `usage_id` of the AI result; required for everything except `exposed`."""
 
 
 # ---- Admin ----------------------------------------------------------------------------------
 
 
-class UsageLine(BaseModel):
+class AISettingsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    monthly_budget_usd: Annotated[Decimal, Field(ge=0, le=100000, decimal_places=2)]
+    user_daily_limit: Annotated[int, Field(ge=0, le=10000)]
+
+
+class AISettingsOut(AISettingsIn):
+    configured: bool
+    """A model key is set on the server; without one nothing runs whatever the switch says."""
+    month_cost_usd: Decimal
+
+
+class FeatureSettingIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    price_inr: Annotated[Decimal, Field(ge=0, le=10000, decimal_places=2)]
+
+
+class FeatureOperations(BaseModel):
     key: str
+    label: str
+    audience: Literal["user", "admin"]
+    permission: str
+    tier: Literal["fast", "smart"]
+    enabled: bool
+    price_inr: Decimal
+    exposed_users: int
+    """People who saw the feature in the period."""
+    users: int
+    """People who used it."""
+    adoption: float | None
+    """users / exposed_users, when anyone saw it."""
     calls: int
     failed: int
-    input_tokens: int
-    output_tokens: int
+    blocked: int
+    accepted: int
+    edited: int
+    rejected: int
+    helpful: int
+    not_helpful: int
     cost_usd: Decimal
+    revenue_inr: Decimal
+    p50_ms: int | None
+    p95_ms: int | None
 
 
-class UsageDay(BaseModel):
-    day: date
-    calls: int
-    cost_usd: Decimal
-
-
-class UsageOut(BaseModel):
+class OperationsOut(BaseModel):
     days: int
-    total: UsageLine
-    by_purpose: list[UsageLine]
-    by_model: list[UsageLine]
-    by_day: list[UsageDay]
+    settings: AISettingsOut
+    cost_usd: Decimal
+    revenue_inr: Decimal
+    features: list[FeatureOperations]

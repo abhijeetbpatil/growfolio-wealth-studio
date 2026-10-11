@@ -51,3 +51,34 @@ class UserOut(BaseModel):
 
 class MeOut(UserOut):
     permissions: list[Permission]
+
+
+class PermissionOut(BaseModel):
+    key: Permission
+    group: str
+    label: str
+    description: str
+    platform_only: bool
+    """Held only by the super admin; can't be given to another role."""
+
+
+RoleName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+RoleDescription = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+
+
+class RoleIn(BaseModel):
+    name: RoleName
+    description: RoleDescription = ""
+    permissions: list[Permission] = Field(default_factory=list, max_length=len(Permission))
+
+
+class RoleOut(BaseModel):
+    key: str
+    name: str
+    description: str
+    is_builtin: bool
+    editable: bool
+    """False for the super admin, which always holds every permission."""
+    permissions: list[Permission]
+    user_count: int
+    """Users holding the role, within the caller's tenant (every tenant for a super admin)."""

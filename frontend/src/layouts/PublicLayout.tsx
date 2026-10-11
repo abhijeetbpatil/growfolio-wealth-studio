@@ -7,7 +7,7 @@ export function PublicLayout() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col px-4 py-6 sm:px-10 lg:px-16">
-        <Link to="/login" className="w-fit rounded-sm text-primary">
+        <Link to="/" className="w-fit rounded-sm text-primary">
           <Logo />
         </Link>
         <main className="flex flex-1 items-center py-10">

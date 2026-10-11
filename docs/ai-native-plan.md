@@ -23,7 +23,7 @@ There are four tiers:
 
 | Tier | Sees AI features | Uses them |
 |---|---|---|
-| Guest (signed out) | A showcase on the landing page, with labelled example output and "Sign up to use" | No |
+| Guest (signed out) | A showcase on the landing page: how answers are made and paid for, with the features shown locked | No |
 | Registered user, ₹0 wallet | Every AI entry point, locked, with "Add money to use AI" | No |
 | Registered user with balance | Everything | Yes, **paid per use** |
 | Admin (tenant admin, super admin) | Everything | Yes, not charged |
@@ -46,7 +46,7 @@ There are four tiers:
 - **Platform keys:** `tenants.manage`, `roles.manage` and `ai.manage` belong to the super admin and can't be given to any other role.
 - **Assigning roles:** an admin can only give a role whose keys they hold themselves, so nobody can escalate through role assignment.
 
-### Part 1 scope (being built)
+### Part 1 scope (built)
 
 1. **AI module move:** `app/ai/` becomes `app/modules/ai/` (`api/ application/ domain/ infrastructure/ schemas/`), and `features/ai-copilot` becomes `features/ai`.
 2. **Feature permissions:** the database-backed roles, custom roles and the admin page described above.
@@ -70,7 +70,12 @@ There are four tiers:
    - metered users refresh insights by clicking;
    - the landing page has an AI showcase.
 
-### What exists today
+**Status (2026-10-11):** all six items are built and tested (backend pytest, frontend vitest), and documented in `docs/ai-agents.md` and `docs/api.md`. Two notes:
+
+- **Showcase, changed from the decision above:** it describes the real pipeline (ask, look up your figures with the tested calculators, a plain answer with unverified figures flagged) and how payment works, with the features shown locked. It has **no example output and no prices**: a sample answer would be fabricated, and both could drift from what the product actually says and charges.
+- **Not yet checked live:** AI is off in development (no OpenAI key), so the model paths are covered by tests with mocked responses only. The staff assistants and the AI operations page haven't been walked in a browser with an admin account.
+
+### What existed before Part 1
 
 - **Gateway:** `app/modules/ai/infrastructure/gateway.py` (formerly `app/ai/gateway.py`) takes only two purposes, `Purpose = Literal["insights", "copilot"]`.
 - **Usage records:** `ai_usage` records purpose, model, tokens, cost, latency, `ok` and `error_code`, but has no feature or outcome.
