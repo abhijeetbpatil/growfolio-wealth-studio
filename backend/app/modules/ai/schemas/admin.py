@@ -41,6 +41,18 @@ class PickDraft(BaseModel):
     claims_to_verify: Claims
 
 
+class FaqSuggestionDraft(BaseModel):
+    question: str = Field(max_length=300, description="A general question, as readers would ask it.")
+    answer: str = Field(max_length=2000, description="A starting answer for the editor. Plain text.")
+    category: str | None = Field(None, max_length=60, description="An existing section, or a new one.")
+    asked: list[int] = Field(max_length=200, description="Numbers of the unanswered questions it covers.")
+    claims_to_verify: Claims
+
+
+class FaqSuggestionsDraft(BaseModel):
+    suggestions: list[FaqSuggestionDraft] = Field(max_length=5)
+
+
 class AuditQueryDraft(BaseModel):
     action: str | None = Field(
         None, max_length=64, description="One action from the list, or a prefix ending in '.'."
@@ -129,3 +141,20 @@ class SalesAnswerOut(AIResult):
     follow_ups: list[str]
     unverified: list[str]
     """Figures in the answer that don't appear in the sales data it looked at."""
+
+
+class FaqSuggestionOut(BaseModel):
+    question: str
+    answer: str
+    category: str | None
+    question_ids: list[uuid.UUID]
+    """The unanswered questions it covers; saving the FAQ with these takes them off the open list."""
+    examples: list[str]
+    """Up to three of those questions, as asked (scrubbed)."""
+    claims_to_verify: list[str]
+    findings: list[FindingOut]
+
+
+class FaqSuggestionsOut(AIResult):
+    suggestions: list[FaqSuggestionOut]
+    """Most asked first. Nothing is saved: each becomes a hidden FAQ only when an editor saves it."""

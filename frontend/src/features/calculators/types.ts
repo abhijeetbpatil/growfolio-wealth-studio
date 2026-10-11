@@ -17,3 +17,11 @@ export type PlanUpdate = S['PlanUpdate']
 export type Inputs = Record<string, unknown>
 /** Field errors keyed by dotted path: "years", "debts.0.balance"; "" is a whole-form error. */
 export type FieldErrors = Record<string, string>
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** Inputs to open a calculator with (from "What do you want to work out?"). Kept in history state,
+     *  not the URL, so a person's figures never end up in links or logs. */
+    prefill?: Inputs
+  }
+}

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 
 import { CATEGORY_LABEL } from '../categories'
+import { CalculatorFinder } from '../components/CalculatorFinder'
 import { useCatalogue } from '../hooks/useCalculators'
 import type { Category } from '../types'
 
@@ -38,6 +39,8 @@ export function CalculatorsPage() {
           />
         </div>
       </header>
+
+      <CalculatorFinder />
 
       {matches.length === 0 ? (
         <p className="text-muted-foreground">

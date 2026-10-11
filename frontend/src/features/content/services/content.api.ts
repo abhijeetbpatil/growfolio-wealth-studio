@@ -23,6 +23,8 @@ export const fetchTags = () => unwrap(api.GET('/api/v1/content/blog/tags'))
 export const fetchPost = (slug: string) =>
   unwrap(api.GET('/api/v1/content/blog/{slug}', { params: { path: { slug } } }))
 export const fetchHelp = () => unwrap(api.GET('/api/v1/content/faqs'))
+export const searchHelp = (q: string) =>
+  unwrap(api.GET('/api/v1/content/help/search', { params: { query: { q } } }))
 
 // ---- Admin. `tenant` only matters for super admins; the API ignores it for everyone else.
 const scope = (tenant?: string) => ({ params: { query: { tenant_id: tenant } } })
@@ -60,3 +62,10 @@ export const updateFaq = ({ id, body }: { id: string; body: Partial<FaqInput> })
   unwrap(api.PATCH('/api/v1/admin/content/faqs/{faq_id}', { ...faq(id), body }))
 export const deleteFaq = (id: string) =>
   unwrap(api.DELETE('/api/v1/admin/content/faqs/{faq_id}', faq(id)))
+
+export const helpQuestions = (tenant?: string) =>
+  unwrap(api.GET('/api/v1/admin/content/help-questions', scope(tenant)))
+export const clearHelpQuestions = ({ tenant, ids }: { tenant?: string; ids: string[] }) =>
+  unwrap(
+    api.POST('/api/v1/admin/content/help-questions/clear', { ...scope(tenant), body: { ids } }),
+  )

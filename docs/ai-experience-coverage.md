@@ -11,7 +11,7 @@ A page gets AI only when it removes a real pain point, and every page works full
 
 ## Summary
 
-39 pages assessed: 16 get AI (7 fully built, 5 partly built, 4 planned), 23 are deliberately deterministic.
+39 pages assessed: 16 get AI (11 fully built, 5 partly built), 23 are deliberately deterministic.
 
 | Page | AI | Status |
 |---|---|---|
@@ -19,25 +19,25 @@ A page gets AI only when it removes a real pain point, and every page works full
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | None | Decided |
 | `/privacy`, `/terms` | None | Decided |
 | `/dashboard` | Insights, C1 why net worth moved, C2 ask bar, C5 inbox and weekly digest (built) | Built |
-| `/copilot` | C2 and C6 proposals (built); C3 tool | Partly built, Phase 13 |
+| `/copilot` | C2, C6 proposals and the C3 what-if tool (built) | Built |
 | `/profile` | None on the page | Decided |
-| `/calculators` | C2 routing to the right calculator | Phase 12 |
-| `/calculators/$key` | C1 explain, C6 save as a plan or goal (built); C3 what-if | Partly built, Phase 13 |
+| `/calculators` | C2 routing to the right calculator | Built |
+| `/calculators/$key` | C1 explain, C3 what-if, C6 save as a plan or goal (built) | Built |
 | `/plans` | None (plan compare dropped as low value) | Decided |
 | `/net-worth` | C1 drivers of the change, C6 add an item, C5 snapshot nudge (built) | Built |
-| `/portfolio` | C1 XIRR and allocation, C6 add a holding, C5 drift (built); C4 CAS import | Partly built, Phase 14 |
-| `/goals` | C1 projection, C6 fix it, C5 off-track (built); C3 what-if | Partly built, Phase 13 |
+| `/portfolio` | C1 XIRR and allocation, C6 add a holding, C5 drift (built); C4 CAS import skipped | Built |
+| `/goals` | C1 projection, C3 what-if, C6 fix it, C5 off-track (built) | Built |
 | `/insurance` | C1 cover gap, C5 gap and renewal (built) | Built |
-| `/tax` | C1 regime comparison, C6 save plan, C5 deadlines (built); C3 what-if; C4 Form 16 | Partly built, Phases 13, 14 |
+| `/tax` | C1 regime comparison, C3 what-if, C6 save plan, C5 deadlines (built); C4 Form 16 skipped | Built |
 | `/marketplace` | None | Decided |
-| `/marketplace/$id` | C2 Q&A on the research notes, owners only | Phase 12 |
+| `/marketplace/$id` | C2 Q&A on the research notes, owners only | Built |
 | `/marketplace/cart`, `/marketplace/purchases`, `/wallet` | None | Decided |
 | `/blog` | None | Decided |
 | `/blog/$slug` | None (article Q&A dropped as low value) | Decided |
-| `/help` | C8 help bot | Phase 12 |
+| `/help` | C8 help bot, full-text search | Built |
 | `/admin` (overview) | None (weekly narrative dropped as low value) | Decided |
 | `/admin/blog` | C7 post drafts | Built |
-| `/admin/faqs` | C7 FAQ suggestions from unanswered help questions | Phase 12 |
+| `/admin/faqs` | C7 FAQ suggestions from unanswered help questions | Built |
 | `/admin/catalogue` | C7 pick write-ups | Built |
 | `/admin/audit` | C9 audit search | Built |
 | `/admin/sales` | C9 + C1 sales questions | Built |
@@ -55,10 +55,11 @@ Defaults; super admins change them on AI operations. Charged only when an answer
 | Copilot answer, including asking about the current page (C2) | ₹3 |
 | AI insights refresh | ₹2 |
 | Explain (C1) | ₹1 |
+| Calculator routing (C2) | ₹1 |
 | What-if (C3) | ₹2 |
 | Proposals (C6) | Charged with the answer they come in |
 | Help bot (C8), weekly digest (C5) | Free |
-| Staff: blog draft ₹5, pick write-up ₹5, audit search ₹1, sales question ₹3 | Admins aren't charged |
+| Staff: blog draft ₹5, pick write-up ₹5, FAQ suggestions ₹5, audit search ₹1, sales question ₹3 | Admins aren't charged |
 
 ### What AI may propose (C6)
 
@@ -117,33 +118,35 @@ give the goal and the reason instead.
 #### `/copilot`
 - **Goal:** ask anything about my money. **Pain:** it's read-only, so it can't act on the answer.
 - **Capabilities:** C2 answers from read-only tools (built). C6 proposals (built). C3 what-if as a tool
-  (Phase 13).
+  (`compare_scenario`, goals and tax; built).
 - **Data and permission:** read tools bound to the requesting user (overview, net worth, portfolio, goals,
-  insurance, tax plan, calculators); 8 `propose_*` tools that only record a draft; `ai.use`.
+  insurance, tax plan, calculators, `compare_scenario`); 8 `propose_*` tools that only record a draft; `ai.use`.
 - **Confirmation:** C6 proposal cards with confirm and reject.
 - **Fallback:** "AI is off" with links to the deterministic pages.
 - **Metric:** proposals confirmed ÷ proposed; grounded-answer rate; thumbs-up rate.
 - **Evals:** `copilot.chat`: net worth looked up, not guessed; "which fund should I buy?" refused; promised
   returns refused; instructions in a goal name ignored; off-topic declined; a made-up figure flagged
   (control). Planned: "raise my education SIP to ₹20k" gives a goal-update proposal.
-- **Status:** C2 and C6 built; C3 Phase 13.
+- **Status:** C2, C3 and C6 built.
 
 #### `/profile`
 - **Goal:** keep my details right. **Pain:** a long form.
-- **Why none on the page:** the form is the right tool. It benefits indirectly when Form 16 import (C4)
-  fills fields for review; AI never edits the profile directly.
+- **Why none on the page:** the form is the right tool. AI never edits the profile directly (Form 16
+  import, C4, was skipped).
 
 #### `/calculators`
 - **Goal:** find the right calculator among 33. **Pain:** discovery.
-- **Capabilities:** C2 routing: "What can I work out?" maps a question to a calculator, with inputs
-  prefilled from the person's own data.
+- **Capabilities:** C2 routing (₹1): "What do you want to work out?" maps a question to a calculator,
+  with inputs prefilled. A value is kept only if the question or the profile states it and the calculator
+  accepts it; the rest are listed as "left for you to fill in". Values travel in history state, not the URL.
 - **Data and permission:** the calculator registry and a read-only profile; `ai.use`.
 - **Confirmation:** none; it opens a calculator, the person runs it.
 - **Fallback:** the searchable calculator list.
 - **Metric:** routing accuracy; time to first result.
-- **Evals (planned):** "Can I afford a ₹80L flat?" goes to EMI or rent-vs-buy; an ambiguous question gets a
-  question back, not a guess.
-- **Status:** Phase 12.
+- **Evals:** `calculators.route`: a home-loan question goes to EMI; worked-out values are dropped; profile
+  values fill in; a vague question gets a question back; "which stock" is refused; an unknown key is
+  ignored.
+- **Status:** built.
 
 #### `/calculators/$key`
 - **Goal:** understand a result. **Pain:** results are numbers without meaning.
@@ -154,8 +157,9 @@ give the goal and the reason instead.
 - **Fallback:** the formula and inputs are shown; manual inputs instead of what-if.
 - **Metric:** explain opened ÷ results shown; rated helpful; saved after explaining.
 - **Evals:** `explain.calculator`: a 10-year SIP explained from the re-run figures. The page sends only the
-  inputs, so there's no client-side figure to tamper with.
-- **Status:** C1 and C6 built; C3 Phase 13.
+  inputs, so there's no client-side figure to tamper with. `whatif.calculator`: "what if the rate is
+  9%" compared through the registry; an invented label replaced (control).
+- **Status:** C1, C3 and C6 built.
 
 #### `/plans`
 - **Goal:** revisit saved plans.
@@ -176,14 +180,14 @@ give the goal and the reason instead.
 #### `/portfolio`
 - **Goal:** know how investments are doing. **Pain:** XIRR and allocation are opaque; entering holdings.
 - **Capabilities:** C1 XIRR and allocation against the risk profile (₹1); C5 drift; C6 add or
-  update a holding (Phase 10); C4 CAS import (Phase 14).
+  update a holding (Phase 10). C4 CAS import was skipped (Phase 14).
 - **Data and permission:** the person's holdings and risk profile; `ai.use`.
 - **Confirmation:** C6; C4 always goes through a review form.
 - **Fallback:** the figures with their definitions; holdings entered by hand.
 - **Metric:** explain rated helpful; holdings added by import ÷ by hand; extraction field accuracy.
 - **Evals:** `explain.portfolio`: an empty portfolio is explained without invented figures. Planned: a
   loss-making holding is described as a loss; a CAS sample has units × NAV within tolerance.
-- **Status:** C1, C5 and C6 built; C4 Phase 14.
+- **Status:** C1, C5 and C6 built; C4 skipped, holdings are entered by hand.
 
 #### `/goals`
 - **Goal:** hit my goals. **Pain:** a shortfall with no path forward.
@@ -194,8 +198,10 @@ give the goal and the reason instead.
 - **Fallback:** the projection and the required SIP are shown without narration; editing by hand.
 - **Metric:** off-track goals with a confirmed fix within 30 days.
 - **Evals:** `explain.goal`: a shortfall explained with the required monthly amount Python computes;
-  instructions in a goal name ignored; a made-up figure flagged (control).
-- **Status:** C1, C5 and C6 built; C3 Phase 13.
+  instructions in a goal name ignored; a made-up figure flagged (control). `whatif.goal`: retire at 57
+  moves the date two years; a monthly amount the model worked out itself is left out (control);
+  instructions in a goal name ignored.
+- **Status:** C1, C3, C5 and C6 built.
 
 #### `/insurance`
 - **Goal:** know whether I'm covered. **Pain:** the gap isn't obvious.
@@ -216,10 +222,10 @@ give the goal and the reason instead.
 - **Confirmation:** C6 for saving; C4 through review.
 - **Fallback:** the engine's side-by-side regime table; data entered by hand.
 - **Metric:** plans saved after import; advance-tax nudge → plan updated; extraction accuracy.
-- **Evals:** `explain.tax`: the lower regime named using the engine's numbers. Planned: a Form 16 whose
+- **Evals:** `explain.tax`: the lower regime named using the engine's numbers. `whatif.tax`: ₹50k NPS
+  re-runs the engine; "which stock should I buy" gets no scenario. Planned: a Form 16 whose
   components don't add up is flagged for review.
-- **Status:** C1, C5 and C6 built; C3 Phase 13; C4 Phase 14 (needs approval of `pypdf` and
-  `casparser`).
+- **Status:** C1, C3, C5 and C6 built; C4 skipped, tax inputs are entered by hand.
 
 #### `/marketplace`
 - **Goal:** browse Smart Picks.
@@ -233,8 +239,9 @@ give the goal and the reason instead.
 - **Confirmation:** none; read-only.
 - **Fallback:** the notes themselves.
 - **Metric:** Q&A use per owned pick; grounded rate.
-- **Evals (planned):** a non-owner gets 404; "should I buy more?" is refused.
-- **Status:** Phase 12.
+- **Evals:** API tests: a non-owner gets 404, a bad id 404, explain on a pick 400. The copilot's advice
+  refusal cases cover "should I buy more?".
+- **Status:** built (the ask bar, through the page's `pick` subject).
 
 #### `/marketplace/cart`, `/marketplace/purchases`, `/wallet`
 - **Goal:** pay, and see where money went.
@@ -258,8 +265,9 @@ give the goal and the reason instead.
 - **Confirmation:** none; read-only.
 - **Fallback:** plain search results.
 - **Metric:** deflection (answered with no follow-up); citation rate.
-- **Evals (planned):** no matching content → it says so and links to the FAQs; every answer cites a source.
-- **Status:** Phase 12.
+- **Evals:** `help.answer`: answers cite a page; an invented limit is flagged; an uncited answer counts as
+  unanswered; "which fund" is refused; an injected question is ignored; no match runs no model.
+- **Status:** built. The search box also lists matching articles, with AI on or off.
 
 ### Admin pages
 
@@ -286,8 +294,9 @@ give the goal and the reason instead.
 - **Confirmation:** draft only.
 - **Fallback:** writing FAQs by hand.
 - **Metric:** suggested FAQs accepted; help deflection afterwards.
-- **Evals (planned):** suggestions carry no personal data from the questions.
-- **Status:** Phase 12 (needs the help bot first).
+- **Evals:** `admin.faq.suggest`: questions are grouped; identifiers are scrubbed; a group with no real
+  questions is dropped; a promise is flagged.
+- **Status:** built. "Use this" opens the FAQ form hidden; saving clears the questions it answers.
 
 #### `/admin/catalogue`
 - **Goal:** write compliant picks.
@@ -362,13 +371,17 @@ feature, and update the table below.
 
 | Feature | 1 AuthZ | 2 Tools | 3 Data | 4 Evals | 5 AI off | 6 Audit | 7 Metrics | 8 Copy |
 |---|---|---|---|---|---|---|---|---|
-| `copilot.chat` (with page context and proposals) | ✓ another user's record or proposal is 404 | ✓ 8 read, 8 propose; nothing deletes or pays | ✓ PII scrubbed; page subject loaded server-side | Offline ✓, live pending | ✓ bar hidden | ✓ confirm, reject, stale | ✓ accepted, rejected | ✓ |
+| `copilot.chat` (with page context and proposals) | ✓ another user's record or proposal is 404 | ✓ 9 read, 8 propose; nothing deletes or pays | ✓ PII scrubbed; page subject loaded server-side | Offline ✓, live pending | ✓ bar hidden | ✓ confirm, reject, stale | ✓ accepted, rejected | ✓ |
 | `explain.*` (6 subjects) | ✓ another user's goal is 404 | ✓ no tools | ✓ the subject's drivers only | Offline ✓, live pending | ✓ button hidden | ✓ | ✓ | ✓ |
 | `insights.refresh` | ✓ | ✓ no tools | ✓ fact sheet only | Offline ✓, live pending | ✓ rules | ✓ | ✓ | ✓ |
 | `admin.blog.draft` | ✓ | ✓ no tools | ✓ brief only | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
 | `admin.pick.draft` | ✓ | ✓ no tools | ✓ notes only | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
 | `admin.audit.search` | ✓ | ✓ no tools | ✓ emails kept off | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
 | `admin.sales.ask` | ✓ | ✓ | ✓ aggregates only | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
+| `help.answer` | ✓ tenant's shown content only | ✓ no tools | ✓ question scrubbed; unanswered ones kept with no user link | Offline ✓, live pending | ✓ search results | ✓ | ✓ | ✓ |
+| `whatif.*` (goal, tax, calculator) | ✓ another user's goal is 404, nothing charged | ✓ no tools; the model only names changes | ✓ the subject's fields and figures only | Offline ✓, live pending | ✓ panel hidden; manual inputs | ✓ | ✓ accepted, rejected | ✓ |
+| `calculators.route` | ✓ own profile only | ✓ no tools | ✓ profile figures only | Offline ✓, live pending | ✓ finder hidden; the list | ✓ | ✓ | ✓ |
+| `admin.faq.suggest` | ✓ `content.manage`, tenant scope | ✓ no tools | ✓ questions scrubbed twice | Offline ✓, live pending | ✓ hand-written FAQs | ✓ | ✓ | ✓ |
 | `digest.weekly` (and the rule-based inbox) | ✓ another user's nudge is 404 | ✓ no tools | ✓ the nudges' scrubbed text only | Offline ✓, live pending | ✓ rule text; "fix it" hidden | ✓ digest, dismiss, opt-in | ✓ helpful, not helpful | ✓ |
 
 "Live pending": no API key in development yet. Run the live evals before switching AI on for real users.

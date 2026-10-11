@@ -2,11 +2,11 @@ import { Lock, Sparkles } from 'lucide-react'
 import { useId } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { formatMoney } from '@/lib/format'
 
 import { useAiFeature, useExposed } from '../hooks/useAiAccess'
 import { useExplain } from '../hooks/useExplain'
-import type { Driver, Explanation, Subject } from '../types'
+import { driverValue } from '../format'
+import type { Explanation, Subject } from '../types'
 
 import { AiLocked, AiPrice, Feedback } from './AiAccess'
 import { AiError, AiReview } from './AiReview'
@@ -14,33 +14,6 @@ import { AiError, AiReview } from './AiReview'
 // Explaining is a nice-to-have on each page: when AI is off here, or this feature isn't theirs,
 // the button just isn't there. Limits that the person can do something about are shown.
 const HIDDEN = new Set(['ai_off', 'feature_off', 'no_permission'])
-
-const dateFmt = new Intl.DateTimeFormat('en-IN', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-const numFmt = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
-
-/** A driver as words: signs are spelt out ("Down ₹20,000", "Minus 3%") so they never rest on colour
- *  or a hyphen that's easy to miss. */
-function driverValue(d: Driver): string {
-  const v = String(d.value)
-  const n = Number(v)
-  if (d.kind === 'date' && !Number.isNaN(Date.parse(v))) return dateFmt.format(new Date(v))
-  if (d.kind === 'text' || d.kind === 'date' || !Number.isFinite(n)) return v
-  const abs =
-    d.kind === 'inr'
-      ? formatMoney(Math.abs(n))
-      : d.kind === 'pct'
-        ? `${numFmt.format(Math.abs(n))}%`
-        : d.kind === 'years' || d.kind === 'months'
-          ? `${numFmt.format(Math.abs(n))} ${d.kind}`
-          : numFmt.format(Math.abs(n))
-  if (d.label.startsWith('Change')) return n === 0 ? 'No change' : `${n > 0 ? 'Up' : 'Down'} ${abs}`
-  return n < 0 ? `Minus ${abs}` : abs
-}
 
 /** "Explain this" for a result on the page. The server recomputes the figures from what it holds
  *  (nothing on screen is trusted), and the model only puts them into words. */

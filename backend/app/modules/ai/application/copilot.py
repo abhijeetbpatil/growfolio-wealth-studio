@@ -18,11 +18,13 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.ai.application import metering, proposals, subjects
+from app.modules.ai.application import metering, proposals, subjects, whatif
 from app.modules.ai.application.facts import fact_sheet
 from app.modules.ai.application.proposals import Draft
+from app.modules.ai.application.routing import stated_numbers
 from app.modules.ai.domain.features import FEATURES
 from app.modules.ai.domain.guardrails import RULES, grounded_set, scrub, ungrounded
+from app.modules.ai.domain.whatif import Change
 from app.modules.ai.infrastructure import gateway
 from app.modules.ai.infrastructure.models import ChatMessage, Conversation
 from app.modules.ai.schemas.ai import (
@@ -33,6 +35,7 @@ from app.modules.ai.schemas.ai import (
     CopilotDraft,
     MessageOut,
 )
+from app.modules.ai.schemas.explain import SubjectIn
 from app.modules.ai.schemas.proposals import ProposalOut
 from app.modules.calculators.application.registry import CATALOGUE
 from app.modules.calculators.application.service import calculator, run_raw
@@ -60,6 +63,7 @@ TOOL_LABELS = {
     "get_tax_plan": "Tax plan",
     "list_calculators": "Calculators",
     "run_calculator": "Calculator",
+    "compare_scenario": "What-if",
 }
 """propose_* tools show as "Suggestion"."""
 
@@ -67,9 +71,12 @@ INSTRUCTIONS = [
     *RULES,
     "Use the tools to look up the person's figures before answering; don't guess. Start with "
     "get_financial_overview when unsure which applies.",
-    "For projections or what-ifs (SIP growth, EMIs, retirement corpus, tax under a change), call "
-    "list_calculators once to find the right one, then run_calculator. Fill inputs from their figures "
-    "where you can and say which assumptions you used.",
+    "For projections or what-ifs (SIP growth, EMIs, retirement corpus), call list_calculators once to "
+    "find the right one, then run_calculator. Fill inputs from their figures where you can and say which "
+    "assumptions you used.",
+    "For a what-if on one of their goals or their tax ('what if I retire at 57', 'what if I add 50k to "
+    "NPS'), use compare_scenario: it works out the figures before and after. Only values they stated are "
+    "used; never work one out yourself.",
     "Keep answers short and concrete: lead with the answer, then the figures behind it. Plain text, "
     "short paragraphs or '-' lists, no tables or headings.",
     "When the person asks you to set up or change a goal, a net-worth item or a holding, save a calculator "
@@ -80,6 +87,9 @@ INSTRUCTIONS = [
     "You can't delete anything, move money, buy, change roles or edit the profile; say where in the app "
     "they can do it.",
     "If the person is asking from a page, its figures are in the context: answer about those first.",
+    "If that page is a Smart Pick they bought, answer from its research notes and say when the notes don't "
+    "cover something. Never say whether to buy more of it, sell it or hold it; point them to a "
+    "SEBI-registered adviser for that.",
 ]
 
 
@@ -111,10 +121,11 @@ def _money(v: float | None) -> str | None:
 
 
 def tools_for(
-    session: AsyncSession, user: CurrentUser, drafts: list[Draft] | None = None
+    session: AsyncSession, user: CurrentUser, drafts: list[Draft] | None = None, question: str = ""
 ) -> list[Callable[..., Any]]:
     """Tools bound to `user`: read-only lookups, and propose tools that add to `drafts` (nothing is
-    written). Agno may run tool calls in parallel; one session can't, so a lock serialises database reads."""
+    written). Agno may run tool calls in parallel; one session can't, so a lock serialises database reads.
+    `question` is the person's message: a what-if uses only the figures it states."""
     lock = asyncio.Lock()
     found: list[Draft] = [] if drafts is None else drafts
 
@@ -298,6 +309,40 @@ def tools_for(
             }
         )
 
+    async def compare_scenario(subject: str, changes: list[dict[str, Any]], subject_id: str = "") -> str:
+        """Works out what would happen if some of the person's figures changed, beside how things are now.
+        subject: goal (subject_id from get_goals) or tax (subject_id: the financial year, blank for the
+        current one). changes: [{"field": ..., "value": ..., "mode": "set" or "add"}], with values as the
+        person stated them. Goal fields: target_amount, target_date (YYYY-MM-DD), target_age,
+        monthly_contribution, current_amount, expected_return_pct. Tax fields: the inputs get_tax_plan
+        shows. For a calculator, run_calculator twice instead."""
+        if subject not in ("goal", "tax"):
+            return _dump({"error": "subject must be goal or tax"})
+        try:
+            asked = [
+                Change(str(c["field"]), str(c["value"]), "add" if c.get("mode") == "add" else "set")
+                for c in changes
+            ]
+            async with lock:
+                sc = await whatif.load(session, user, SubjectIn(kind=subject, id=subject_id or None))
+                baseline = sc.run({})
+        except (KeyError, TypeError):
+            return _dump({"error": "each change needs a field and a value"})
+        except (ValidationError, AppError) as e:
+            return _dump({"error": e.message if isinstance(e, AppError) else "invalid subject"})
+        t, dropped = whatif.tried(sc, baseline, "What if", asked, stated_numbers(question, {}))
+        return _dump(
+            {
+                "subject": sc.title,
+                "now": [{"label": d.label, "value": d.value} for d in baseline],
+                "what_if": [{"label": c.label, "value": c.value, "change": c.change} for c in t.figures]
+                if t
+                else None,
+                "changed": t.changed if t else {},
+                "left_out": dropped,
+            }
+        )
+
     async def propose_new_goal(
         goal_type: str,
         name: str,
@@ -395,6 +440,7 @@ def tools_for(
         get_tax_plan,
         list_calculators,
         run_calculator,
+        compare_scenario,
         propose_new_goal,
         propose_goal_change,
         propose_new_net_worth_item,
@@ -468,7 +514,7 @@ async def ask(session: AsyncSession, user: CurrentUser, body: AskIn) -> AskOut:
     a = gateway.agent(
         FEATURE,
         instructions=INSTRUCTIONS,
-        tools=tools_for(session, user, drafts),
+        tools=tools_for(session, user, drafts, question),
         output_schema=CopilotDraft,
         tool_call_limit=8,
         additional_context=f"The person is asking from this page: {_dump(page.for_model())}"

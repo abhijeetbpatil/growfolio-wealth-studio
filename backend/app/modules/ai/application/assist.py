@@ -4,6 +4,7 @@ explains; nothing is saved or changed until a person does it through the normal 
 import asyncio
 import json
 import re
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -30,6 +31,9 @@ from app.modules.ai.schemas.admin import (
     AuditFilters,
     AuditQueryDraft,
     AuditSearchOut,
+    FaqSuggestionOut,
+    FaqSuggestionsDraft,
+    FaqSuggestionsOut,
     FindingOut,
     PickDraft,
     PickDraftIn,
@@ -39,12 +43,13 @@ from app.modules.ai.schemas.admin import (
     PostDraftOut,
     SalesAnswerOut,
 )
+from app.modules.content.application import faqs, help_search
 from app.modules.marketplace.application import sales
 from app.platform.audit.models import AuditLog
 from app.platform.audit.service import record
 from app.platform.deps import CurrentUser
 from app.platform.rbac import scoped_tenant
-from app.shared.errors import AppError
+from app.shared.errors import AppError, Conflict
 
 MAX_AUDIT_DAYS = 366
 DAILY_SALES_UP_TO = 92
@@ -173,6 +178,68 @@ async def draft_pick(session: AsyncSession, user: CurrentUser, body: PickDraftIn
         usage_id=g.usage.id,
         charged_inr=g.usage.charge_inr,
     )
+
+
+# ---- FAQ suggestions ------------------------------------------------------------------------
+
+FAQ_INSTRUCTIONS = [
+    *ADMIN_RULES,
+    "Below are questions people asked the help bot that the help pages couldn't answer, numbered, and the "
+    "FAQs that already exist. Group the questions by what people actually want to know.",
+    "For up to five groups, most asked first, suggest an FAQ: a general question as a reader would ask it, "
+    "and a short plain answer for the editor to start from. Skip groups the existing FAQs already cover, "
+    "and questions that aren't about using the app or personal finance.",
+    "asked: the numbers of the questions in the group. category: an existing section if one fits.",
+    "Never put anything that could identify a person into a suggestion: no names, emails, phone numbers, "
+    "account numbers or personal amounts.",
+    "You don't know how Growfolio works beyond these questions. Put every statement about how the app "
+    "works, and every fact, figure or tax rule, into claims_to_verify.",
+]
+EXAMPLES = 3
+
+
+async def suggest_faqs(
+    session: AsyncSession, user: CurrentUser, tenant_id: uuid.UUID | None
+) -> FaqSuggestionsOut:
+    open_qs = await help_search.open_questions(session, user, tenant_id)
+    if not open_qs:
+        raise Conflict("There are no unanswered help questions to work from yet.", code="nothing_to_suggest")
+    existing = await faqs.admin_list(session, user, tenant_id)
+    numbered = [{"n": i, "question": scrub(q.question)} for i, q in enumerate(open_qs, 1)]
+    known = [{"question": f.question, "section": f.category} for f in existing]
+    message = (
+        f"<unanswered>\n{json.dumps(numbered, indent=1)}\n</unanswered>\n"
+        f"<existing_faqs>\n{json.dumps(known, indent=1)}\n</existing_faqs>"
+    )
+    g = await _generate(session, user, "admin.faq.suggest", FaqSuggestionsDraft, FAQ_INSTRUCTIONS, message)
+
+    out = []
+    for s in g.draft.suggestions:
+        covered = [open_qs[i - 1] for i in dict.fromkeys(s.asked) if 1 <= i <= len(open_qs)]
+        if not covered:  # a suggestion must come from real questions
+            continue
+        # Scrubbed again: the questions were, but a model can still write an identifier back out.
+        question, answer = scrub(s.question), scrub(s.answer)
+        out.append(
+            FaqSuggestionOut(
+                question=question,
+                answer=answer,
+                category=scrub(s.category) if s.category else None,
+                question_ids=[q.id for q in covered],
+                examples=[scrub(q.question) for q in covered[:EXAMPLES]],
+                claims_to_verify=s.claims_to_verify,
+                findings=_findings(compliance.language(f"{question}\n{answer}")),
+            )
+        )
+    out.sort(key=lambda x: -len(x.question_ids))
+    await _finish(
+        session,
+        user,
+        g,
+        "ai.faqs.suggested",
+        {"questions": len(open_qs), "suggestions": len(out), "dropped": len(g.draft.suggestions) - len(out)},
+    )
+    return FaqSuggestionsOut(suggestions=out, usage_id=g.usage.id, charged_inr=g.usage.charge_inr)
 
 
 # ---- Audit search ---------------------------------------------------------------------------

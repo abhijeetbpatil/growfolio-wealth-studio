@@ -10,7 +10,7 @@ from app.platform.rbac import Permission
 Tier = Literal["fast", "smart"]
 """fast: the cheap model (AI_INSIGHTS_MODEL). smart: the stronger one (AI_COPILOT_MODEL)."""
 
-Capability = Literal["insights", "ask", "explain", "proactive", "draft", "query"]
+Capability = Literal["insights", "ask", "explain", "whatif", "proactive", "draft", "help", "query"]
 """The reusable capability behind a feature (docs/ai-native-plan.md §1); stored as `ai_usage.purpose`."""
 
 
@@ -37,6 +37,13 @@ EXPLAIN = {
 }
 """Explain (C1) is one feature per subject, so each page's use, quality and cost are reported apart."""
 
+WHATIF = {
+    "goal": "What-if for a goal",
+    "tax": "What-if for tax",
+    "calculator": "What-if for a calculator",
+}
+"""What-if (C3), likewise one feature per page."""
+
 FEATURES: dict[str, Feature] = {
     f.key: f
     for f in [
@@ -48,7 +55,7 @@ FEATURES: dict[str, Feature] = {
             "ask",
             "smart",
             Decimal("3.00"),
-            "copilot-2",
+            "copilot-4",
         ),
         Feature(
             "insights.refresh",
@@ -73,7 +80,20 @@ FEATURES: dict[str, Feature] = {
             )
             for subject, label in EXPLAIN.items()
         ),
-        # Free, but it still counts towards the daily limit and the monthly budget.
+        *(
+            Feature(
+                f"whatif.{subject}",
+                label,
+                "user",
+                Permission.AI_USE,
+                "whatif",
+                "fast",
+                Decimal("2.00"),
+                "whatif-1",
+            )
+            for subject, label in WHATIF.items()
+        ),
+        # Free, like the help bot, but it still counts towards the daily limit and the monthly budget.
         Feature(
             "digest.weekly",
             "Weekly digest",
@@ -83,6 +103,26 @@ FEATURES: dict[str, Feature] = {
             "fast",
             Decimal("0.00"),
             "digest-1",
+        ),
+        Feature(
+            "help.answer",
+            "Help answer",
+            "user",
+            Permission.AI_USE,
+            "help",
+            "fast",
+            Decimal("0.00"),
+            "help-1",
+        ),
+        Feature(
+            "calculators.route",
+            "Find a calculator",
+            "user",
+            Permission.AI_USE,
+            "ask",
+            "fast",
+            Decimal("1.00"),
+            "route-1",
         ),
         Feature(
             "admin.blog.draft",
@@ -103,6 +143,16 @@ FEATURES: dict[str, Feature] = {
             "smart",
             Decimal("5.00"),
             "pick-draft-1",
+        ),
+        Feature(
+            "admin.faq.suggest",
+            "FAQ suggestions",
+            "admin",
+            Permission.AI_CONTENT_DRAFT,
+            "draft",
+            "smart",
+            Decimal("5.00"),
+            "faq-suggest-1",
         ),
         Feature(
             "admin.audit.search",

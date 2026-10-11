@@ -18,6 +18,7 @@ from app.modules.ai.domain.guardrails import scrub
 from app.modules.ai.schemas.explain import SubjectIn
 from app.modules.calculators.application.registry import field_specs
 from app.modules.calculators.application.service import calculator, run_raw
+from app.modules.marketplace.application import catalog
 from app.modules.profile.application.service import get_profile
 from app.modules.tax_planner.application import service as tax
 from app.modules.tax_planner.domain.rules import current_year
@@ -217,6 +218,30 @@ def _calculator(key: str, raw: dict[str, Any]) -> Facts:
     return Facts(f"calculator:{c.key}", f"{c.name} calculator", drivers, data)
 
 
+async def _pick(session: AsyncSession, user: CurrentUser, rec_id: uuid.UUID) -> Facts:
+    """Only for someone who bought it: the research notes are paid content. Anyone else gets 404, the same
+    as for a pick that isn't on sale."""
+    d = await catalog.detail(session, user, rec_id)
+    if d.premium is None:
+        raise NotFound("Recommendation not found")
+    drivers = [
+        Driver("Suggested amount", d.suggested_amount),
+        Driver("Holding period", d.tenure, "text"),
+        Driver("Expected return (the analyst's estimate)", d.expected_return, "text"),
+    ]
+    data = {
+        "kind": "Smart Pick (paid research the person bought)",
+        "shelf": d.type_name,
+        "category": d.category,
+        "summary": scrub(d.summary),
+        "instrument": scrub(d.premium.instrument),
+        "research_notes": scrub(d.premium.research_notes),
+        "published_on": d.published_on.isoformat(),
+        "no_longer_sold": d.expired,
+    }
+    return Facts(f"pick:{d.id}", scrub(d.title), drivers, data)
+
+
 async def load(session: AsyncSession, user: CurrentUser, s: SubjectIn) -> Facts:
     match s.kind:
         case "net_worth":
@@ -236,3 +261,9 @@ async def load(session: AsyncSession, user: CurrentUser, s: SubjectIn) -> Facts:
         case "calculator":
             # Bad inputs raise the same 422 the calculator's own endpoint gives.
             return _calculator(s.id or "", s.inputs or {})
+        case "pick":
+            try:
+                rec_id = uuid.UUID(s.id or "")
+            except ValueError:
+                raise NotFound("Recommendation not found") from None
+            return await _pick(session, user, rec_id)

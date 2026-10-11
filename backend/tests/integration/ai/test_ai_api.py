@@ -312,6 +312,7 @@ async def test_copilot_tools_are_bound_to_the_requesting_user(
         "get_tax_plan",
         "list_calculators",
         "run_calculator",
+        "compare_scenario",
         "propose_new_goal",
         "propose_goal_change",
         "propose_new_net_worth_item",

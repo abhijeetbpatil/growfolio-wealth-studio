@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ai/faq-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Faq Suggestions
+         * @description FAQ drafts from the questions the help bot couldn't answer. Nothing is saved; 409 if there are none.
+         */
+        post: operations["faq_suggestions_api_v1_admin_ai_faq_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/ai/features/{key}": {
         parameters: {
             query?: never;
@@ -213,6 +233,46 @@ export interface paths {
         head?: never;
         /** Update Faq */
         patch: operations["update_faq_api_v1_admin_content_faqs__faq_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/content/help-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Help Questions
+         * @description Questions the help bot couldn't answer, newest first. Who asked isn't kept.
+         */
+        get: operations["help_questions_api_v1_admin_content_help_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/help-questions/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Help Questions
+         * @description Takes questions off the open list without writing an FAQ for them.
+         */
+        post: operations["clear_help_questions_api_v1_admin_content_help_questions_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/content/posts": {
@@ -659,6 +719,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/calculators/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Route Calculator
+         * @description Picks the calculator for a question, with the values it states. Nothing is run or saved.
+         */
+        post: operations["route_calculator_api_v1_ai_calculators_route_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/conversations": {
         parameters: {
             query?: never;
@@ -752,6 +832,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Help Answer
+         * @description Answers a question about using the app from the tenant's help pages, citing them. Free.
+         */
+        post: operations["help_answer_api_v1_ai_help_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/insights": {
         parameters: {
             query?: never;
@@ -838,6 +938,27 @@ export interface paths {
         get: operations["status_api_v1_ai_status_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What If
+         * @description Compares a goal, tax year or calculator result with the changes a question asks about. Nothing is
+         *     saved: each scenario comes with a suggestion to confirm.
+         */
+        post: operations["what_if_api_v1_ai_what_if_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1704,6 +1825,26 @@ export interface paths {
         };
         /** Help Page */
         get: operations["help_page_api_v1_content_faqs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/help/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Help Search Page
+         * @description Published posts and shown FAQs matching any of the words, best first.
+         */
+        get: operations["help_search_page_api_v1_content_help_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2624,6 +2765,13 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** CalculatorRef */
+        CalculatorRef: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /** CapitalGainsInput */
         CapitalGainsInput: {
             /**
@@ -3251,6 +3399,8 @@ export interface components {
             position: number;
             /** Question */
             question: string;
+            /** Resolves */
+            resolves?: string[];
         };
         /** FaqOut */
         FaqOut: {
@@ -3283,6 +3433,35 @@ export interface components {
             id: string;
             /** Question */
             question: string;
+        };
+        /** FaqSuggestionOut */
+        FaqSuggestionOut: {
+            /** Answer */
+            answer: string;
+            /** Category */
+            category: string | null;
+            /** Claims To Verify */
+            claims_to_verify: string[];
+            /** Examples */
+            examples: string[];
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Question */
+            question: string;
+            /** Question Ids */
+            question_ids: string[];
+        };
+        /** FaqSuggestionsOut */
+        FaqSuggestionsOut: {
+            /** Charged Inr */
+            charged_inr: string;
+            /** Suggestions */
+            suggestions: components["schemas"]["FaqSuggestionOut"][];
+            /**
+             * Usage Id
+             * Format: uuid
+             */
+            usage_id: string;
         };
         /** FaqUpdate */
         FaqUpdate: {
@@ -3401,6 +3580,19 @@ export interface components {
             /** Price Inr */
             price_inr: number | string;
         };
+        /** FieldChangeOut */
+        FieldChangeOut: {
+            /** After */
+            after: unknown;
+            /** Before */
+            before: unknown;
+            /** Field */
+            field: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
         /**
          * FieldSpec
          * @description Enough to render a form field and to describe a tool parameter to an agent.
@@ -3429,6 +3621,20 @@ export interface components {
             type: "number" | "integer" | "boolean" | "text" | "enum" | "list";
             /** Unit */
             unit?: ("inr" | "pct" | "years" | "months" | "age") | null;
+        };
+        /** FigureOut */
+        FigureOut: {
+            /** Change */
+            change?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "inr" | "pct" | "years" | "months" | "number" | "text" | "date";
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
         };
         /** FinancialHealthInput */
         FinancialHealthInput: {
@@ -3791,6 +3997,60 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HelpAnswerOut */
+        HelpAnswerOut: {
+            /** Answer */
+            answer: string | null;
+            /** Answered */
+            answered: boolean;
+            /** Charged Inr */
+            charged_inr: string;
+            /**
+             * Disclaimer
+             * @default Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.
+             */
+            disclaimer: string;
+            /** Sources */
+            sources: components["schemas"]["HelpHit"][];
+            /** Unverified */
+            unverified: string[];
+            /** Usage Id */
+            usage_id: string | null;
+        };
+        /** HelpHit */
+        HelpHit: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "faq" | "post";
+            /** Slug */
+            slug: string | null;
+            /** Snippet */
+            snippet: string;
+            /** Title */
+            title: string;
+        };
+        /** HelpQuestionOut */
+        HelpQuestionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Question */
+            question: string;
         };
         /** HoldingCreate */
         HoldingCreate: {
@@ -4193,7 +4453,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "net_worth" | "portfolio" | "goal" | "insurance" | "tax" | "calculator";
+            kind: "net_worth" | "portfolio" | "goal" | "insurance" | "tax" | "calculator" | "pick";
             /** Title */
             title: string;
         };
@@ -5223,6 +5483,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** QuestionIn */
+        QuestionIn: {
+            /** Question */
+            question: string;
+        };
         /** RdInput */
         RdInput: {
             /**
@@ -5627,6 +5892,11 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** ResolveIn */
+        ResolveIn: {
+            /** Ids */
+            ids: string[];
+        };
         /** RetirementInput */
         RetirementInput: {
             /**
@@ -5713,6 +5983,29 @@ export interface components {
         RoleUpdate: {
             /** Role */
             role: string;
+        };
+        /** RouteOut */
+        RouteOut: {
+            /** Alternatives */
+            alternatives: components["schemas"]["CalculatorRef"][];
+            calculator: components["schemas"]["CalculatorRef"] | null;
+            /** Charged Inr */
+            charged_inr: string;
+            /** Clarify */
+            clarify: string | null;
+            /** Dropped */
+            dropped: string[];
+            /** Inputs */
+            inputs: {
+                [key: string]: unknown;
+            };
+            /** Reason */
+            reason: string;
+            /**
+             * Usage Id
+             * Format: uuid
+             */
+            usage_id: string;
         };
         /** SalePage */
         SalePage: {
@@ -5826,6 +6119,16 @@ export interface components {
              */
             target_months: number;
         };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /** Changes */
+            changes: components["schemas"]["FieldChangeOut"][];
+            /** Figures */
+            figures: components["schemas"]["FigureOut"][];
+            /** Label */
+            label: string;
+            proposal: components["schemas"]["ProposalOut"] | null;
+        };
         /** SimulatorInput */
         SimulatorInput: {
             /**
@@ -5918,7 +6221,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "net_worth" | "portfolio" | "goal" | "insurance" | "tax" | "calculator";
+            kind: "net_worth" | "portfolio" | "goal" | "insurance" | "tax" | "calculator" | "pick";
         };
         /**
          * Table
@@ -6833,6 +7136,36 @@ export interface components {
             /** Total Debits */
             total_debits: string;
         };
+        /** WhatIfIn */
+        WhatIfIn: {
+            /** Question */
+            question: string;
+            subject: components["schemas"]["SubjectIn"];
+        };
+        /** WhatIfOut */
+        WhatIfOut: {
+            /** Baseline */
+            baseline: components["schemas"]["FigureOut"][];
+            /** Charged Inr */
+            charged_inr: string;
+            /** Clarify */
+            clarify: string | null;
+            /**
+             * Disclaimer
+             * @default Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.
+             */
+            disclaimer: string;
+            /** Dropped */
+            dropped: string[];
+            /** Feature */
+            feature: string;
+            /** Title */
+            title: string;
+            /** Usage Id */
+            usage_id: string | null;
+            /** Variants */
+            variants: components["schemas"]["ScenarioOut"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -6895,6 +7228,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PostDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    faq_suggestions_api_v1_admin_ai_faq_suggestions_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaqSuggestionsOut"];
                 };
             };
             /** @description Validation Error */
@@ -7284,6 +7648,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FaqOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    help_questions_api_v1_admin_content_help_questions_get: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpQuestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_help_questions_api_v1_admin_content_help_questions_clear_post: {
+        parameters: {
+            query?: {
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -8584,6 +9012,39 @@ export interface operations {
             };
         };
     };
+    route_calculator_api_v1_ai_calculators_route_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_conversations_api_v1_ai_conversations_get: {
         parameters: {
             query?: never;
@@ -8761,6 +9222,39 @@ export interface operations {
             };
         };
     };
+    help_answer_api_v1_ai_help_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_insights_api_v1_ai_insights_get: {
         parameters: {
             query?: never;
@@ -8879,6 +9373,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIStatusOut"];
+                };
+            };
+        };
+    };
+    what_if_api_v1_ai_what_if_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatIfIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatIfOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -10307,6 +10834,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FaqPublic"][];
+                };
+            };
+        };
+    };
+    help_search_page_api_v1_content_help_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

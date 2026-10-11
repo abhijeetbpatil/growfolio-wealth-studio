@@ -160,9 +160,10 @@ class AIProposal(UUIDPk, Base):
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"), index=True)
-    message_id: Mapped[uuid.UUID] = mapped_column(
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("ai_messages.id", ondelete="CASCADE"), index=True
     )
+    """The copilot answer it came with; empty for one from a what-if comparison."""
     usage_id: Mapped[uuid.UUID | None]
     kind: Mapped[str] = mapped_column(String(32))
     """e.g. goal.update; see application/proposals.py."""

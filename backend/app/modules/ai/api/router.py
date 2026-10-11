@@ -6,13 +6,25 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
 
 from app.core.db import DbSession
-from app.modules.ai.application import assist, copilot, explain, insights, metering, operations, proposals
+from app.modules.ai.application import (
+    assist,
+    copilot,
+    explain,
+    insights,
+    metering,
+    operations,
+    proposals,
+    routing,
+    whatif,
+)
+from app.modules.ai.application import help as help_bot
 from app.modules.ai.domain.access import MESSAGES
 from app.modules.ai.domain.features import FEATURES
 from app.modules.ai.infrastructure import gateway
 from app.modules.ai.schemas.admin import (
     AdminQuestionIn,
     AuditSearchOut,
+    FaqSuggestionsOut,
     PickDraftIn,
     PickDraftOut,
     PostDraftIn,
@@ -36,7 +48,9 @@ from app.modules.ai.schemas.ai import (
     OperationsOut,
 )
 from app.modules.ai.schemas.explain import ExplainOut, SubjectIn
+from app.modules.ai.schemas.help import HelpAnswerOut, QuestionIn, RouteOut
 from app.modules.ai.schemas.proposals import ProposalOut
+from app.modules.ai.schemas.whatif import WhatIfIn, WhatIfOut
 from app.modules.wallet.infrastructure.models import Wallet
 from app.platform.deps import Authenticated, CurrentUser, client_ip, require
 from app.platform.rbac import Permission
@@ -101,6 +115,25 @@ async def explain_subject(body: SubjectIn, user: Authenticated, session: DbSessi
     """Explains a result the page shows. The server loads or recomputes the figures; the same explanation
     is returned free until they change."""
     return await explain.explain(session, user, body)
+
+
+@router.post("/help", response_model=HelpAnswerOut)
+async def help_answer(body: QuestionIn, user: Authenticated, session: DbSession) -> HelpAnswerOut:
+    """Answers a question about using the app from the tenant's help pages, citing them. Free."""
+    return await help_bot.answer(session, user, body)
+
+
+@router.post("/calculators/route", response_model=RouteOut)
+async def route_calculator(body: QuestionIn, user: Authenticated, session: DbSession) -> RouteOut:
+    """Picks the calculator for a question, with the values it states. Nothing is run or saved."""
+    return await routing.route(session, user, body)
+
+
+@router.post("/what-if", response_model=WhatIfOut)
+async def what_if(body: WhatIfIn, user: Authenticated, session: DbSession) -> WhatIfOut:
+    """Compares a goal, tax year or calculator result with the changes a question asks about. Nothing is
+    saved: each scenario comes with a suggestion to confirm."""
+    return await whatif.what_if(session, user, body)
 
 
 @router.post("/proposals/{proposal_id}/confirm", response_model=ProposalOut)
@@ -195,6 +228,14 @@ async def blog_draft(body: PostDraftIn, session: DbSession, admin: Editor) -> Po
 async def pick_draft(body: PickDraftIn, session: DbSession, admin: Cataloguer) -> PickDraftOut:
     """A Smart Pick write-up from research notes, with compliance findings and figures not in the notes."""
     return await assist.draft_pick(session, admin, body)
+
+
+@admin_router.post("/faq-suggestions", response_model=FaqSuggestionsOut)
+async def faq_suggestions(
+    session: DbSession, admin: Editor, tenant_id: uuid.UUID | None = None
+) -> FaqSuggestionsOut:
+    """FAQ drafts from the questions the help bot couldn't answer. Nothing is saved; 409 if there are none."""
+    return await assist.suggest_faqs(session, admin, tenant_id)
 
 
 @admin_router.post("/audit-search", response_model=AuditSearchOut)

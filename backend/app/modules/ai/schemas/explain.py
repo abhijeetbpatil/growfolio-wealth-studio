@@ -7,7 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.modules.ai.domain.explain import DriverKind
 from app.modules.ai.domain.guardrails import DISCLAIMER
 
-SubjectKind = Literal["net_worth", "portfolio", "goal", "insurance", "tax", "calculator"]
+SubjectKind = Literal["net_worth", "portfolio", "goal", "insurance", "tax", "calculator", "pick"]
+"""A pick (a Smart Pick the person bought) can be asked about, not explained: it has no figures to narrate."""
 
 
 class SubjectIn(BaseModel):
@@ -23,7 +24,7 @@ class SubjectIn(BaseModel):
 
     @model_validator(mode="after")
     def _needs(self) -> "SubjectIn":
-        if self.kind in ("goal", "calculator") and not self.id:
+        if self.kind in ("goal", "calculator", "pick") and not self.id:
             raise ValueError(f"id is required for {self.kind}")
         if self.inputs is not None and self.kind != "calculator":
             raise ValueError("inputs are for calculators only")

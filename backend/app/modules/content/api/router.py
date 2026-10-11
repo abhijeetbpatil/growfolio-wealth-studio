@@ -4,22 +4,27 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Query, Response
 
 from app.core.db import DbSession
-from app.modules.content.application import blog, faqs
+from app.modules.content.application import blog, faqs, help_search
 from app.modules.content.schemas.content import (
     FaqCreate,
     FaqOut,
     FaqPublic,
     FaqUpdate,
+    HelpHit,
+    HelpQuestionOut,
     PostAdmin,
     PostAdminPage,
     PostCardPage,
     PostCreate,
     PostDetail,
     PostUpdate,
+    ResolveIn,
     TagCount,
 )
+from app.platform.audit.service import record
 from app.platform.deps import Authenticated, CurrentUser, require
 from app.platform.rbac import Permission
+from app.platform.tenancy.scope import admin_tenant
 
 Limit = Annotated[int, Query(ge=1, le=50)]
 Offset = Annotated[int, Query(ge=0)]
@@ -57,6 +62,14 @@ async def read(
 @router.get("/faqs", response_model=list[FaqPublic])
 async def help_page(user: Authenticated, session: DbSession) -> list[FaqPublic]:
     return await faqs.help_page(session, user)
+
+
+@router.get("/help/search", response_model=list[HelpHit])
+async def help_search_page(
+    q: Annotated[str, Query(min_length=2, max_length=200)], user: Authenticated, session: DbSession
+) -> list[HelpHit]:
+    """Published posts and shown FAQs matching any of the words, best first."""
+    return [h.out() for h in await help_search.search(session, user.tenant_id, q, 10)]
 
 
 # ---- Admin ----------------------------------------------------------------------------------
@@ -125,4 +138,31 @@ async def update_faq(faq_id: uuid.UUID, body: FaqUpdate, session: DbSession, adm
 @admin_router.delete("/faqs/{faq_id}", status_code=204)
 async def delete_faq(faq_id: uuid.UUID, session: DbSession, admin: ContentAdmin) -> Response:
     await faqs.delete(session, admin, faq_id)
+    return Response(status_code=204)
+
+
+@admin_router.get("/help-questions", response_model=list[HelpQuestionOut])
+async def help_questions(
+    session: DbSession, admin: ContentAdmin, tenant_id: uuid.UUID | None = None
+) -> list[HelpQuestionOut]:
+    """Questions the help bot couldn't answer, newest first. Who asked isn't kept."""
+    return await help_search.open_questions(session, admin, tenant_id)
+
+
+@admin_router.post("/help-questions/clear", status_code=204)
+async def clear_help_questions(
+    body: ResolveIn, session: DbSession, admin: ContentAdmin, tenant_id: uuid.UUID | None = None
+) -> Response:
+    """Takes questions off the open list without writing an FAQ for them."""
+    tid = admin_tenant(admin, tenant_id)
+    cleared = await help_search.resolve(session, tid, body.ids)
+    record(
+        session,
+        "content.help_questions_cleared",
+        actor_id=admin.id,
+        tenant_id=tid,
+        entity_type="help_question",
+        data={"count": cleared},
+    )
+    await session.commit()
     return Response(status_code=204)

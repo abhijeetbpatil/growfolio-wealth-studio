@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.ai.application import metering, subjects
-from app.modules.ai.domain.features import FEATURES
+from app.modules.ai.domain.features import EXPLAIN, FEATURES
 from app.modules.ai.domain.guardrails import RULES, grounded_set, ungrounded
 from app.modules.ai.infrastructure import gateway
 from app.modules.ai.infrastructure.models import AIExplanation
@@ -20,6 +20,7 @@ from app.modules.ai.schemas.explain import DriverOut, ExplainOut, ExplanationDra
 from app.platform.audit.service import record
 from app.platform.deps import CurrentUser
 from app.platform.rate_limit import hit
+from app.shared.errors import AppError
 
 INSTRUCTIONS = [
     *RULES,
@@ -55,6 +56,8 @@ def _out(
 
 
 async def explain(session: AsyncSession, user: CurrentUser, subject: SubjectIn) -> ExplainOut:
+    if subject.kind not in EXPLAIN:
+        raise AppError(f"There is nothing to explain for a {subject.kind}.")
     feature = FEATURES[f"explain.{subject.kind}"]
     access = await metering.check(session, user, feature.key)
     facts = await subjects.load(session, user, subject)  # 404 for someone else's goal, 422 for bad inputs

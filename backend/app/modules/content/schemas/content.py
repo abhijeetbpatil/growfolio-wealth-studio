@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
@@ -123,6 +123,8 @@ class FaqCreate(BaseModel):
     category: Category | None = None
     position: Position = 0
     is_active: bool = True
+    resolves: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    """Unanswered help questions this FAQ answers; they leave the open list once it's saved."""
 
 
 class FaqUpdate(BaseModel):
@@ -153,3 +155,30 @@ class FaqPublic(BaseModel):
     question: str
     answer: str
     category: str | None
+
+
+# ---- Help search ----------------------------------------------------------------------------
+
+
+class HelpHit(BaseModel):
+    kind: Literal["faq", "post"]
+    id: uuid.UUID
+    title: str
+    """The FAQ's question or the post's title."""
+    snippet: str
+    slug: str | None
+    """Posts only: where to read it."""
+
+
+class HelpQuestionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    question: str
+    created_at: datetime
+
+
+class ResolveIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=200)

@@ -13,6 +13,7 @@ import { applyServerErrors } from '@/lib/errors'
 import { formatDate } from '@/features/wealth/format'
 import { isoDay } from '@/features/wealth/forms'
 import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { WhatIfPanel } from '@/features/ai/components/WhatIfPanel'
 import { Nudges } from '@/features/inbox/components/Nudges'
 import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
@@ -69,6 +70,10 @@ export function TaxPlannerPage() {
       <Nudges area="tax" />
 
       <ExplainPanel subject={{ kind: 'tax', id: year.code }} what="my tax" />
+      <WhatIfPanel
+        subject={{ kind: 'tax', id: year.code }}
+        example="e.g. What if I add ₹50k to NPS?"
+      />
       {/* A fresh form per year and per save, so it always starts from what the server holds. */}
       <Planner key={`${plan.financial_year}:${plan.updated_at ?? 'new'}`} plan={plan} year={year} />
     </div>

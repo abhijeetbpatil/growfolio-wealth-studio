@@ -1,11 +1,12 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, FileText, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
 
-import { helpQuery } from '../hooks/useContent'
+import { HelpAsk } from '../components/HelpAsk'
+import { helpQuery, helpSearchQuery } from '../hooks/useContent'
 import type { FaqPublic } from '../types'
 
 const OTHER = 'Other questions'
@@ -27,6 +28,9 @@ export function HelpPage() {
   const shown = term
     ? faqs.filter((f) => `${f.question} ${f.answer}`.toLowerCase().includes(term))
     : faqs
+  // Articles come from the server's search, which matches any of the words, not the exact phrase.
+  const hits = useQuery({ ...helpSearchQuery(term), placeholderData: keepPreviousData }).data
+  const articles = term ? (hits ?? []).filter((h) => h.kind === 'post') : []
 
   return (
     <div className="grid max-w-3xl gap-8">
@@ -36,6 +40,8 @@ export function HelpPage() {
           Answers to common questions. For anything else, ask your Growfolio admin.
         </p>
       </header>
+
+      <HelpAsk />
 
       {faqs.length === 0 ? (
         <p className="text-muted-foreground">No help articles yet.</p>
@@ -52,7 +58,31 @@ export function HelpPage() {
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
-          {shown.length === 0 ? (
+          {articles.length ? (
+            <section aria-labelledby="help-articles" className="grid gap-2">
+              <h2 id="help-articles" className="text-xl font-semibold">
+                Articles
+              </h2>
+              <ul className="divide-y rounded-lg border bg-card">
+                {articles.map((a) => (
+                  <li key={a.id} className="flex gap-3 px-4 py-3">
+                    <FileText className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="grid gap-0.5">
+                      <Link
+                        to="/blog/$slug"
+                        params={{ slug: a.slug ?? '' }}
+                        className="font-medium text-primary underline-offset-4 hover:underline"
+                      >
+                        {a.title}
+                      </Link>
+                      <span className="text-sm text-muted-foreground">{a.snippet}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {shown.length === 0 && articles.length === 0 ? (
             <p className="text-muted-foreground">
               Nothing matches “{q.trim()}”. Try a shorter word, or{' '}
               <Link

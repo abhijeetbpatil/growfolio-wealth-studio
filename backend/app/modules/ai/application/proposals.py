@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.ai.application import metering
 from app.modules.ai.domain.features import FEATURES
 from app.modules.ai.domain.guardrails import scrub
-from app.modules.ai.infrastructure.models import AIProposal
+from app.modules.ai.infrastructure.models import AIProposal, AIUsage
 from app.modules.ai.schemas.proposals import ChangeOut, ProposalOut
 from app.modules.calculators.application import service as calc
 from app.modules.calculators.application.service import calculator, run_raw
@@ -39,7 +39,7 @@ from app.platform.deps import CurrentUser
 from app.shared.errors import AppError, Conflict, NotFound
 
 FEATURE = FEATURES["copilot.chat"]
-"""Proposals come with copilot answers and are charged with them."""
+"""Proposals come with copilot answers (or what-if comparisons) and are charged with them."""
 TTL = timedelta(days=7)
 MAX_PER_ANSWER = 3
 
@@ -191,7 +191,11 @@ def _values(u: Update, row: Any, like: dict[str, Any]) -> dict[str, Any]:
 
 
 async def save(
-    session: AsyncSession, user: CurrentUser, drafts: list[Draft], message_id: uuid.UUID, usage_id: uuid.UUID
+    session: AsyncSession,
+    user: CurrentUser,
+    drafts: list[Draft],
+    message_id: uuid.UUID | None,
+    usage_id: uuid.UUID,
 ) -> list[AIProposal]:
     """Stores the drafts from a successful answer, in the caller's transaction."""
     rows = [
@@ -257,11 +261,18 @@ async def for_messages(
             select(AIProposal).where(AIProposal.message_id.in_(message_ids)).order_by(AIProposal.created_at)
         )
         for p in rows:
-            found.setdefault(p.message_id, []).append(out(p))
+            if p.message_id:  # always, given the filter
+                found.setdefault(p.message_id, []).append(out(p))
     return found
 
 
 # ---- Confirming and rejecting -----------------------------------------------------------------
+
+
+async def _feature(session: AsyncSession, p: AIProposal) -> str:
+    """The feature whose answer suggested it, so acceptance is reported against the right one."""
+    key = await session.scalar(select(AIUsage.feature).where(AIUsage.id == p.usage_id))
+    return key or FEATURE.key
 
 
 async def _pending(session: AsyncSession, user: CurrentUser, proposal_id: uuid.UUID) -> AIProposal:
@@ -324,7 +335,7 @@ async def confirm(session: AsyncSession, user: CurrentUser, proposal_id: uuid.UU
     # Recorded before the service runs: it commits, and these go in the same transaction as the change.
     p.status, p.decided_at = "accepted", _now()
     _audit(session, user, p, "ai.proposal.confirmed")
-    await metering.event(session, user, FEATURE.key, "accepted", ref_id=p.id)
+    await metering.event(session, user, await _feature(session, p), "accepted", ref_id=p.id)
     p.result_id = await _apply(session, user, p)
     await session.commit()
     return out(p)
@@ -334,6 +345,6 @@ async def reject(session: AsyncSession, user: CurrentUser, proposal_id: uuid.UUI
     p = await _pending(session, user, proposal_id)
     p.status, p.decided_at = "rejected", _now()
     _audit(session, user, p, "ai.proposal.rejected")
-    await metering.event(session, user, FEATURE.key, "rejected", ref_id=p.id)
+    await metering.event(session, user, await _feature(session, p), "rejected", ref_id=p.id)
     await session.commit()
     return out(p)

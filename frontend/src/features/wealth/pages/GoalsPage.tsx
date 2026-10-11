@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { WhatIfPanel } from '@/features/ai/components/WhatIfPanel'
 import { Nudges } from '@/features/inbox/components/Nudges'
 
 import { EntitySheet } from '../components/EntitySheet'
@@ -232,6 +233,7 @@ function GoalRow({
         </p>
       ) : null}
       <ExplainPanel subject={{ kind: 'goal', id: g.id }} what="this goal" />
+      <WhatIfPanel subject={{ kind: 'goal', id: g.id }} example="e.g. What if I retire at 57?" />
     </li>
   )
 }

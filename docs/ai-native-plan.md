@@ -272,7 +272,19 @@ A capability ships only when every item below is checked. The checklist lives in
   the opt-in weekly digest (`digest.weekly`, free, rule text when AI is off), the header bell, nudges on
   goals, tax, insurance, net worth and portfolio, and "fix it" opening the ask bar with the question filled
   in. Email delivery was left out.
-- **No new technology** before Phase 14.
+- **Status (2026-10-11):** Phase 12 is built: help search (Postgres full-text) and the free help bot
+  (`help.answer`) with citations; unanswered questions kept scrubbed with no user link, and FAQ suggestions
+  from them (`admin.faq.suggest`, ₹5); calculator routing (`calculators.route`, ₹1) that keeps only stated
+  values; and copilot Q&A on a pick for its owners. The blog, catalogue, audit and sales assistants came
+  earlier; the blog post and admin overview were decided as "None".
+- **Status (2026-10-11):** Phase 13 is built: what-if (`whatif.goal`, `whatif.tax`,
+  `whatif.calculator`, ₹2) on each goal, the tax plan and calculator results, and the copilot's
+  `compare_scenario` tool. The model only names changes; Python keeps stated values, re-runs the
+  page's maths and offers each scenario as a C6 proposal. There's no narration call and no sliders
+  (the manual inputs stay); "double my SIP" isn't supported and is left out with a note.
+- **Status (2026-10-11):** Phase 14 (C4 Form 16 and CAS import) was skipped by decision; no PDF
+  libraries were added. Tax inputs and holdings stay entered by hand. Revisit if import is asked for.
+- **No new technology** was added in Phases 9–13.
 - **Phase 9 gates every later phase:** nothing ships without the matrix entry, the events and its evals.
 
 ## 6. How the acceptance criteria are met

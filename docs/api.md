@@ -135,16 +135,16 @@ The full schemas are in the OpenAPI document. Paths are relative to `/api/v1`.
 | **Goals** | `GET/POST goals`, `GET goals/templates`, `GET/PATCH/DELETE goals/{id}` |
 | **Insurance** | `GET insurance`, `POST insurance/policies`, `PATCH/DELETE insurance/policies/{id}` |
 | **Tax** | `GET tax/years`, `POST tax/compute`, `GET/PUT/DELETE tax/plans/{financial_year}` |
-| **AI** | `GET ai/status`, `GET ai/access`, `POST ai/events`, `GET ai/insights`, `POST ai/insights/refresh`, `POST ai/copilot`, `GET ai/conversations`, `GET/DELETE ai/conversations/{id}`, `POST ai/explain`, `POST ai/proposals/{id}/confirm`, `POST ai/proposals/{id}/reject` |
+| **AI** | `GET ai/status`, `GET ai/access`, `POST ai/events`, `GET ai/insights`, `POST ai/insights/refresh`, `POST ai/copilot`, `GET ai/conversations`, `GET/DELETE ai/conversations/{id}`, `POST ai/explain`, `POST ai/proposals/{id}/confirm`, `POST ai/proposals/{id}/reject`, `POST ai/help`, `POST ai/calculators/route`, `POST ai/what-if` |
 | **Marketplace** | `GET marketplace/types`, `GET marketplace/recommendations`, `GET marketplace/recommendations/{id}`, `GET/DELETE marketplace/cart`, `PUT/DELETE marketplace/cart/{rec_id}`, `POST marketplace/checkout`, `GET marketplace/purchases` |
 | **Wallet** | `GET wallet`, `GET wallet/entries` |
-| **Content** | `GET content/blog`, `GET content/blog/tags`, `GET content/blog/{slug}`, `GET content/faqs` |
+| **Content** | `GET content/blog`, `GET content/blog/tags`, `GET content/blog/{slug}`, `GET content/faqs`, `GET content/help/search?q=` |
 | **Admin: users, roles and tenants** | `GET admin/users`, `PUT admin/users/{id}/role`, `PUT admin/users/{id}/active`, `GET/POST admin/roles`, `GET admin/roles/permissions`, `PUT/DELETE admin/roles/{key}`, `GET/POST admin/tenants`, `GET/PATCH admin/tenants/{id}`, `PUT admin/tenants/{id}/active` |
 | **Admin: catalogue** | `admin/marketplace/types`, `admin/marketplace/recommendations`, `admin/marketplace/coupons` (list, create, read, update, delete) |
 | **Admin: money** | `GET admin/wallets`, `GET admin/wallets/summary`, `GET admin/wallets/export.csv`, `GET admin/wallets/{user_id}`, `GET/POST admin/wallets/{user_id}/entries`, `GET admin/sales`, `GET admin/sales/orders` |
-| **Admin: content** | `GET/POST admin/content/posts`, `GET/PATCH/DELETE admin/content/posts/{id}`, `GET/POST admin/content/faqs`, `PATCH/DELETE admin/content/faqs/{id}` |
+| **Admin: content** | `GET/POST admin/content/posts`, `GET/PATCH/DELETE admin/content/posts/{id}`, `GET/POST admin/content/faqs` (create takes `resolves`: help-question ids it answers), `PATCH/DELETE admin/content/faqs/{id}`, `GET admin/content/help-questions`, `POST admin/content/help-questions/clear` |
 | **Admin: oversight** | `GET admin/audit`, `GET admin/audit/actions` |
-| **Admin: AI** | `GET admin/ai/operations`, `GET/PUT admin/ai/settings`, `PUT admin/ai/features/{key}`, `POST admin/ai/blog-draft`, `POST admin/ai/pick-draft`, `POST admin/ai/audit-search`, `POST admin/ai/sales-ask` |
+| **Admin: AI** | `GET admin/ai/operations`, `GET/PUT admin/ai/settings`, `PUT admin/ai/features/{key}`, `POST admin/ai/blog-draft`, `POST admin/ai/pick-draft`, `POST admin/ai/audit-search`, `POST admin/ai/sales-ask`, `POST admin/ai/faq-suggestions` |
 
 ### Operational endpoints
 

@@ -49,6 +49,39 @@ describe('FaqForm', () => {
     })
   })
 
+  it('starts an AI suggestion hidden and resolves the questions it answers', async () => {
+    vi.mocked(createFaq).mockResolvedValue(faq)
+    const onDone = vi.fn()
+    const user = userEvent.setup()
+    await renderWithRouter(
+      <FaqForm
+        suggestion={{
+          question: 'Can I download my tax report?',
+          answer: 'Yes, from Tax planner.',
+          category: 'Tax',
+          examples: ['Tax report pdf?'],
+          question_ids: ['q1', 'q2'],
+          claims_to_verify: [],
+          findings: [],
+        }}
+        categories={[]}
+        onDone={onDone}
+      />,
+    )
+    expect(screen.getByLabelText('Shown on the Help page')).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Add question' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(vi.mocked(createFaq).mock.calls[0]![0]).toMatchObject({
+      id: null,
+      body: {
+        question: 'Can I download my tax report?',
+        category: 'Tax',
+        is_active: false,
+        resolves: ['q1', 'q2'],
+      },
+    })
+  })
+
   it('clears the section on edit and checks the order', async () => {
     vi.mocked(updateFaq).mockResolvedValue(faq)
     const onDone = vi.fn()

@@ -7,10 +7,14 @@ they're off. Every feature is in one registry, gated by role permissions and pai
 |---|---|---|---|---|
 | `copilot.chat` | Members | `/copilot`, "Ask Growfolio" | Chat about the user's own finances, from read-only tools and the calculators. | ₹3 per answer |
 | `explain.<subject>` | Members | "Explain …" on the dashboard, net worth, portfolio, each goal, insurance, tax and calculator results | Puts the figures behind a result into words. The figures are worked out in Python and shown beside it. | ₹1, free while the figures are unchanged |
+| `whatif.<subject>` | Members | "Try a what-if" on each goal, tax and calculator results | Compares today with the scenarios a question names ("what if I retire at 57"). The model only names the changes; Python applies them and re-runs the page's own maths. | ₹2 per comparison |
 | `insights.refresh` | Members | Dashboard, "Your check-in" | Rewrites the rules-based check-in in plain words. | ₹2 per summary |
+| `help.answer` | Members | Help, "Ask a question" | Answers from the tenant's FAQs and published posts, and links to them. | Free (still counts toward the limits) |
+| `calculators.route` | Members | Calculators, "What do you want to work out?" | Picks a calculator and fills in the values the question or profile states. | ₹1 |
 | `digest.weekly` | Members who opt in | Inbox (the header bell) | A short Monday summary of the person's open nudges. | Free (still counts toward the limits) |
 | `admin.blog.draft` | Staff | New blog post | A post draft from a topic and notes, with compliance findings. | ₹5 |
 | `admin.pick.draft` | Staff | New Smart Pick | A write-up from analyst notes, with compliance findings and unverified figures. | ₹5 |
+| `admin.faq.suggest` | Staff | FAQs, "Unanswered questions" | FAQ drafts grouped from questions the help bot couldn't answer. | ₹5 |
 | `admin.audit.search` | Staff | Audit log | Turns a plain-words question into audit filters. | ₹1 |
 | `admin.sales.ask` | Staff | Sales | Answers questions about sales from the sales report. | ₹3 |
 
@@ -35,17 +39,21 @@ application/metering.py    check access, charge the wallet on success, record ev
 application/facts.py       the allow-listed fact sheet the model sees
 application/insights.py    dashboard insights
 application/copilot.py     Ask Growfolio, including questions about the current page
-application/subjects.py    loads a page's subject (net worth, goal, tax year, calculator run) server-side
+application/subjects.py    loads a page's subject (net worth, goal, tax year, calculator run, owned pick)
+                           server-side
 application/explain.py     "Explain this", cached per subject
 application/proposals.py   changes the copilot suggests: drafting, confirm, reject
-application/assist.py      the four staff assistants
+application/assist.py      the staff assistants
+application/help.py        the help bot (C8)
+application/routing.py     calculator routing (C2)
 application/digest.py      the weekly digest written from the inbox nudges
 application/operations.py  the AI operations report and settings
 infrastructure/gateway.py  the only path to a model: routing, timeouts, retries, usage + cost
 infrastructure/models.py   ai_usage, ai_events, ai_settings, ai_feature_settings, ai_insights,
                            ai_conversations, ai_messages, ai_explanations, ai_proposals
 schemas/ai.py, admin.py,   structured model outputs (drafts) and API schemas
-explain.py, proposals.py
+explain.py, proposals.py,
+help.py
 api/router.py              /api/v1/ai/* and /api/v1/admin/ai/*
 ```
 
@@ -197,6 +205,8 @@ A model failure in the worker falls back to rules insights. It never raises, and
 
 **Asking about the current page.** `context` names what the page shows (`{kind, id?, inputs?}`, the same `SubjectIn` as explain), never its figures. The server loads that subject for the requesting user (another user's goal is a 404) and gives it to the model as extra context, and its figures count for grounding. The question is stored with `{kind, title}` so the thread shows "Asked from …". The price is the same as any answer.
 
+**A Smart Pick** (`{kind: "pick", id}`) is copilot-only: it loads the pick's research notes, scrubbed, and only for someone who bought it (anyone else gets 404). The copilot answers from the notes and never says buy, sell or hold. `POST /ai/explain` refuses a pick with 400; there are no figures to explain.
+
 ### Tools
 
 These are read-only, and each is a closure created per request over the authenticated `CurrentUser`:
@@ -211,6 +221,7 @@ These are read-only, and each is a closure created per request over the authenti
 | `get_tax_plan(financial_year)` | Both regimes, the lower one, ways to pay less, advance tax. |
 | `list_calculators` | Every calculator's key, inputs and defaults. |
 | `run_calculator(key, inputs)` | Runs a calculator through the same validated path as the API. |
+| `compare_scenario(subject, changes, subject_id)` | A goal or tax year now and with the changes, using only values the person's message states. Proposes nothing. |
 | `propose_new_goal`, `propose_goal_change` | A goal to create, or new target, date or monthly amount. |
 | `propose_new_net_worth_item`, `propose_net_worth_item_change` | An item to add, or its new value or name. |
 | `propose_new_holding`, `propose_holding_change` | A holding to add, or its new value or amount invested. |
@@ -233,7 +244,7 @@ Each proposal stores the payload and, for a change, the values `before` it. The 
 3. If the record's current values no longer match `before` (it was edited since), the proposal becomes `stale` and confirm returns 409.
 4. Otherwise the module's own create or update service applies it (so its validation and audit run as for a manual edit), and the proposal records the `result_id`.
 
-`POST /ai/proposals/{id}/reject` marks it rejected. Confirm and reject record the `accepted` and `rejected` events for `copilot.chat`. A tax proposal is merged onto the plan as it is when confirmed.
+`POST /ai/proposals/{id}/reject` marks it rejected. Confirm and reject record the `accepted` and `rejected` events for the feature that made the proposal (`copilot.chat` or `whatif.*`). `message_id` is empty for a what-if proposal, which belongs to no conversation. A tax proposal is merged onto the plan as it is when confirmed.
 
 ### Limits
 
@@ -289,6 +300,60 @@ summary) from the nudges' scrubbed text. Numbers not in the nudges drop the AI v
 per ISO week, stored as an inbox notification with `area: "digest"` and the `usage_id` for feedback.
 There is no email yet; add delivery when people ask for it.
 
+## What-if (`application/whatif.py`, `domain/whatif.py`)
+
+`POST /ai/what-if` with `{subject, question}` (₹2, 30 an hour). The subject is a goal, a tax year or a
+calculator with its inputs (another kind is 422); the server loads it for the requesting user (another
+user's goal is 404, before any charge). The model sees the fields that can change and today's figures,
+and returns up to 3 variants, each a label and up to 6 changes `{field, value, mode: set|add}`, or a
+clarifying question. It never returns figures. Python (`domain/whatif.apply`, unit-tested):
+- drops unknown fields, a field changed twice, and values that aren't a number, yes/no or an option;
+- keeps a number only if the question states it (as written, as thousands, lakh or crore, or as a
+  number word up to twelve), so "5k more" must come back as `add 5000`, not a worked-out total;
+- moves a date by whole stated years, or sets a date whose year is stated;
+- re-runs the page's own maths: goals through `progress` (with "your age at the target date" turned
+  into a date from the profile's birth year), tax through the engine for both regimes, calculators
+  through the registry.
+
+Each variant returns the changed fields (before and after), its figures with the change against today,
+and a C6 proposal to make it real (a goal update for target, date or monthly amount; the tax plan; a
+saved plan). Nothing changes until it's confirmed. Dropped changes are listed with the reason. A label
+with a number the question doesn't state is replaced by "Option N". The copilot's
+`compare_scenario` tool uses the same code for goals and tax.
+
+## Help bot and calculator routing (`application/help.py`, `application/routing.py`)
+
+**Help search** lives in the content module (`application/help_search.py`): Postgres full-text search
+(any of the question's words, titles weighted above bodies) over the tenant's shown FAQs and
+published posts. `GET /content/help/search?q=` is the Help page's search box and works with AI off.
+
+**Help bot** (`POST /ai/help` with `{question}`, free, 30 an hour). The question is scrubbed and searched;
+the model reads the top 5 pages, numbered, and returns `HelpDraft` (answered, answer, the page numbers it
+used).
+- No hit means no model call and no usage row: the person is told the pages don't cover it.
+- An answer must cite a page it was given. One that cites nothing counts as not answered.
+- Numbers not in the question or the cited pages come back as `unverified`.
+- Each unanswered question is stored in `help_questions` (tenant, scrubbed text, no user id) for the admins.
+
+**Unanswered questions** (`GET /admin/content/help-questions`, `content.manage`) are cleared by
+`POST /admin/content/help-questions/clear` or by creating an FAQ with `resolves: [ids]`.
+`POST /admin/ai/faq-suggestions` (₹5, `content.manage` + `ai.content.draft`) groups the open questions into
+FAQ drafts, given the existing FAQs so it doesn't repeat them. A suggestion must point at real questions
+(others are dropped and counted), comes back scrubbed again with up to 3 examples and the compliance lint,
+and saves nothing; 409 `nothing_to_suggest` when the list is empty.
+
+**Calculator routing** (`POST /ai/calculators/route` with `{question}`, ₹1, 30 an hour). The model sees the
+catalogue (keys, summaries and fillable fields), the profile's figures and the scrubbed question, and picks
+a key, a reason, up to 2 alternatives and inputs. The server then (`prefill`, pure and unit-tested):
+- keeps a number only if the question (as written, or read as thousands, lakh or crore) or the profile
+  states it;
+- drops fields the calculator doesn't have, and values its own validation rejects; a rule across fields
+  drops all of them rather than guess;
+- lists each dropped value with the reason.
+
+With no valid key it returns a clarifying question instead. Nothing runs or is saved: the page opens the
+calculator with the values.
+
 ## Guardrails (`domain/guardrails.py`, `application/facts.py`)
 
 - **Data minimisation.** The model sees an allow-listed fact sheet:
@@ -336,6 +401,11 @@ Written with `app.platform.audit.service.record` in the same transaction as the 
 | `ai.conversation.deleted` | User deletes a conversation | none |
 | `ai.blog.drafted`, `ai.pick.drafted` | A staff draft is returned | finding codes, count of unverified numbers |
 | `ai.audit.searched` | Audit search returns filters | filters used, count dropped |
+| `ai.faqs.suggested` | FAQ suggestions are returned | open questions, suggestions, count dropped |
+| `ai.help.answered` | Each help question (including ones no page matched) | answered, sources, count of unverified numbers, `searched_only` when no model ran |
+| `ai.calculators.routed` | A routing answer is returned | key, values filled, values dropped |
+| `ai.whatif.compared` | A what-if comparison is returned | feature, variants, count dropped |
+| `content.help_questions_cleared` | An admin clears unanswered questions | count |
 | `ai.sales.answered` | A sales answer is returned | tool names called, count of unverified numbers |
 | `ai.settings.updated`, `ai.feature.updated` | An admin changes AI settings or a feature | what changed |
 | `ai.digest.generated` | A weekly digest is written | `source` (ai or rules), number of nudges, `dropped` |
@@ -348,7 +418,7 @@ Message content isn't copied into the audit log. It lives in `ai_messages`, whic
 
 ## Staff assistants (`application/assist.py`)
 
-`POST /api/v1/admin/ai/{blog-draft,pick-draft,audit-search,sales-ask}`. Each needs two permissions: the one for
+`POST /api/v1/admin/ai/{blog-draft,pick-draft,faq-suggestions,audit-search,sales-ask}`. Each needs two permissions: the one for
 the screen it helps with (`content.manage`, `catalog.manage`, `audit.read`, `sales.read`), checked by the
 route, and the feature's AI permission, checked by metering so a refusal is recorded. Each returns `usage_id` and `charged_inr` with its result. Nothing is saved
 or published by the AI: drafts fill the editor's form, and the editor decides.
@@ -357,6 +427,7 @@ or published by the AI: drafts fill the editor's form, and the editor decides.
 |---|---|---|---|
 | `blog-draft` | `{topic, notes}` | Title, summary, Markdown body, tags, claims to verify | Compliance lint |
 | `pick-draft` | `{kind, instrument, notes}` (notes ≥ 20 chars) | Title, summary, thesis, risks, exit plan, horizon, claims to verify | Compliance lint; numbers not in the notes are `unverified` |
+| `faq-suggestions` | none (`tenant_id` for super admins) | FAQ drafts with the question ids they answer, examples, claims to verify | Compliance lint; groups with no real questions are dropped; scrubbed |
 | `audit-search` | `{question}` | Filters (`action`, `actor`, `start`, `end`) and a one-line explanation | Only filters the audit endpoint accepts and that can match are kept; the rest are listed as `dropped` |
 | `sales-ask` | `{question}` | An answer and up to 3 follow-ups | Numbers not in the tool results are `unverified` |
 
@@ -417,6 +488,10 @@ Both are audited. The admin console shows this at `/admin/ai`.
   - an explanatory empty state when AI is off, and the locked state (no composer, starters disabled)
     when the wallet is short.
 - **Explain** (`ExplainPanel`): an "Explain …" button with its price on the dashboard, net worth, portfolio, insurance, tax, each goal, and calculator results. The result lists the steps, the drivers (signs in words: "Down ₹20,000", "Minus 3%"), caveats, unverified figures, feedback and the disclaimer. A calculator explanation is hidden once the inputs change. The button isn't shown when AI is off or the feature isn't the person's.
+- **What-if** (`WhatIfPanel`, ₹2): "Try a what-if" under each goal, the tax plan and calculator
+  results opens a question box. The result is a table of today against each scenario, with each
+  move in words ("Down ₹8,00,000"), the changed inputs, a proposal card per scenario, what was left
+  out, feedback and the disclaimer. Hidden when AI is off; the page's own inputs stay.
 - **Ask bar** (`AskBar`, Ctrl/Cmd+K, "Ask" in the header): pages call `usePageSubject(subject, title)` and the bar sends it as `context`. Answers show in the bar, with a link to continue in Ask Growfolio.
 - **Inbox** (`features/inbox`): a bell in the header with the unread count in its label, opening a sheet
   with the digest (labelled when AI wrote it, with feedback and the disclaimer), the nudges (tone in an icon
@@ -434,6 +509,15 @@ Both are audited. The admin console shows this at `/admin/ai`.
     research notes (why now, risks, when to exit), with the same outcome events.
   - `AuditAsk` on the audit log: "Ask in plain words" sets the filters and says what it left out.
   - `SalesAsk` on the sales page: answers, flagged figures, and follow-ups that ask again in one tap.
+  - `UnansweredQuestions` on the FAQs page: the open questions (clear one at a time) and "Suggest
+    FAQs". "Use this" opens the FAQ form prefilled and hidden, resolving the questions on save; a
+    suggestion disappears once its questions are resolved.
+- **Help** (`HelpAsk`, free): the answer, its sources (articles link to the post), unverified figures,
+  feedback and the disclaimer. Not answered: it says the question went to the team without a name.
+  Hidden when AI is off; the search box and its article results stay.
+- **Calculator finder** (`CalculatorFinder`, ₹1): the suggested calculator with "Open calculator",
+  which passes the values as router history state (`prefill`), not in the URL; what was left out;
+  alternatives as links. A Smart Pick page sets the `pick` subject for owners only.
 - `/admin/ai`, AI operations: the per-feature report, plus the kill switch, budget, daily limit, and
   per-feature on/off and price for super admins. `/admin/roles` is where the super admin assigns AI
   permissions to roles.

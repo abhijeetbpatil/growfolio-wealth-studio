@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.content.application import help_search
 from app.modules.content.infrastructure.models import Faq
 from app.modules.content.schemas.content import FaqCreate, FaqOut, FaqPublic, FaqUpdate
 from app.platform.audit.service import record
@@ -59,9 +60,12 @@ def _audit(session: AsyncSession, admin: CurrentUser, action: str, row: Faq, **d
 async def create(
     session: AsyncSession, admin: CurrentUser, tenant_id: uuid.UUID | None, body: FaqCreate
 ) -> FaqOut:
-    row = Faq(id=uuid.uuid4(), tenant_id=admin_tenant(admin, tenant_id), **body.model_dump())
+    row = Faq(
+        id=uuid.uuid4(), tenant_id=admin_tenant(admin, tenant_id), **body.model_dump(exclude={"resolves"})
+    )
     session.add(row)
-    _audit(session, admin, "content.faq_created", row)
+    resolved = await help_search.resolve(session, row.tenant_id, body.resolves)
+    _audit(session, admin, "content.faq_created", row, **({"resolved": resolved} if resolved else {}))
     await session.commit()
     await session.refresh(row)
     return FaqOut.model_validate(row)

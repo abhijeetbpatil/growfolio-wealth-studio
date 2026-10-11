@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Link, getRouteApi } from '@tanstack/react-router'
+import { Link, getRouteApi, useRouterState } from '@tanstack/react-router'
 import { ArrowLeft, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api/client'
 import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { WhatIfPanel } from '@/features/ai/components/WhatIfPanel'
 import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { CalculatorForm } from '../components/CalculatorForm'
@@ -21,12 +22,13 @@ export function CalculatorPage() {
   const { key } = route.useParams()
   const { plan } = route.useSearch()
   const calc = useCalculator(key)
+  const prefill = useRouterState({ select: (s) => s.location.state.prefill })
   if (!calc) return null // the route loader turns an unknown key into a 404
   // Keyed so opening another plan (or a fresh calculator) starts from its own inputs.
   return plan ? (
     <WithPlan key={plan} calc={calc} planId={plan} />
   ) : (
-    <Workspace key={key} calc={calc} />
+    <Workspace key={key} calc={calc} prefill={prefill} />
   )
 }
 
@@ -35,8 +37,18 @@ function WithPlan({ calc, planId }: { calc: CalculatorInfo; planId: string }) {
   return <Workspace calc={calc} plan={plan} />
 }
 
-function Workspace({ calc, plan }: { calc: CalculatorInfo; plan?: Plan }) {
-  const [inputs, setInputs] = useState<Inputs>(() => plan?.inputs ?? calc.defaults)
+function Workspace({
+  calc,
+  plan,
+  prefill,
+}: {
+  calc: CalculatorInfo
+  plan?: Plan
+  prefill?: Inputs
+}) {
+  const [inputs, setInputs] = useState<Inputs>(
+    () => plan?.inputs ?? { ...calc.defaults, ...prefill },
+  )
   const calculation = useCalculation(calc.key, inputs)
   const { data, error, isPlaceholderData, isFetching } = calculation
   const errors = fieldErrors(error)
@@ -106,7 +118,10 @@ function Workspace({ calc, plan }: { calc: CalculatorInfo; plan?: Plan }) {
             <>
               <ResultView result={data} stale={isPlaceholderData || isFetching} />
               {subject && !isPlaceholderData ? (
-                <ExplainPanel subject={subject} what="these results" />
+                <>
+                  <ExplainPanel subject={subject} what="these results" />
+                  <WhatIfPanel subject={subject} example="e.g. What if the rate is 9%?" />
+                </>
               ) : null}
             </>
           ) : (

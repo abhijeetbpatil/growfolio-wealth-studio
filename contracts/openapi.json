@@ -919,6 +919,24 @@
         "title": "CalculatorInfo",
         "type": "object"
       },
+      "CalculatorRef": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "CalculatorRef",
+        "type": "object"
+      },
       "CapitalGainsInput": {
         "additionalProperties": false,
         "properties": {
@@ -2700,6 +2718,15 @@
             "minLength": 5,
             "title": "Question",
             "type": "string"
+          },
+          "resolves": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Resolves",
+            "type": "array"
           }
         },
         "required": [
@@ -2789,6 +2816,96 @@
           "category"
         ],
         "title": "FaqPublic",
+        "type": "object"
+      },
+      "FaqSuggestionOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "claims_to_verify": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Claims To Verify",
+            "type": "array"
+          },
+          "examples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "question_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Question Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "category",
+          "question_ids",
+          "examples",
+          "claims_to_verify",
+          "findings"
+        ],
+        "title": "FaqSuggestionOut",
+        "type": "object"
+      },
+      "FaqSuggestionsOut": {
+        "properties": {
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/FaqSuggestionOut"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "usage_id": {
+            "format": "uuid",
+            "title": "Usage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usage_id",
+          "charged_inr",
+          "suggestions"
+        ],
+        "title": "FaqSuggestionsOut",
         "type": "object"
       },
       "FaqUpdate": {
@@ -3162,6 +3279,37 @@
         "title": "FeatureSettingIn",
         "type": "object"
       },
+      "FieldChangeOut": {
+        "properties": {
+          "after": {
+            "title": "After"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "label",
+          "before",
+          "after",
+          "kind"
+        ],
+        "title": "FieldChangeOut",
+        "type": "object"
+      },
       "FieldSpec": {
         "description": "Enough to render a form field and to describe a tool parameter to an agent.",
         "properties": {
@@ -3282,6 +3430,49 @@
           "type"
         ],
         "title": "FieldSpec",
+        "type": "object"
+      },
+      "FigureOut": {
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "kind": {
+            "enum": [
+              "inr",
+              "pct",
+              "years",
+              "months",
+              "number",
+              "text",
+              "date"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "kind"
+        ],
+        "title": "FigureOut",
         "type": "object"
       },
       "FinancialHealthInput": {
@@ -4290,6 +4481,140 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HelpAnswerOut": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/HelpHit"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "unverified": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unverified",
+            "type": "array"
+          },
+          "usage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Id"
+          }
+        },
+        "required": [
+          "answered",
+          "answer",
+          "sources",
+          "unverified",
+          "usage_id",
+          "charged_inr"
+        ],
+        "title": "HelpAnswerOut",
+        "type": "object"
+      },
+      "HelpHit": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "faq",
+              "post"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "snippet",
+          "slug"
+        ],
+        "title": "HelpHit",
+        "type": "object"
+      },
+      "HelpQuestionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "created_at"
+        ],
+        "title": "HelpQuestionOut",
         "type": "object"
       },
       "HoldingCreate": {
@@ -5445,7 +5770,8 @@
               "goal",
               "insurance",
               "tax",
-              "calculator"
+              "calculator",
+              "pick"
             ],
             "title": "Kind",
             "type": "string"
@@ -8587,6 +8913,22 @@
         "title": "ProposalOut",
         "type": "object"
       },
+      "QuestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "QuestionIn",
+        "type": "object"
+      },
       "RdInput": {
         "additionalProperties": false,
         "properties": {
@@ -9699,6 +10041,26 @@
         "title": "ResetPasswordRequest",
         "type": "object"
       },
+      "ResolveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "ResolveIn",
+        "type": "object"
+      },
       "RetirementInput": {
         "additionalProperties": false,
         "properties": {
@@ -9918,6 +10280,75 @@
           "role"
         ],
         "title": "RoleUpdate",
+        "type": "object"
+      },
+      "RouteOut": {
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/CalculatorRef"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "calculator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CalculatorRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "clarify": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarify"
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "usage_id": {
+            "format": "uuid",
+            "title": "Usage Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "calculator",
+          "reason",
+          "inputs",
+          "dropped",
+          "alternatives",
+          "clarify",
+          "usage_id",
+          "charged_inr"
+        ],
+        "title": "RouteOut",
         "type": "object"
       },
       "SalePage": {
@@ -10198,6 +10629,46 @@
         "title": "SavingsGoalInput",
         "type": "object"
       },
+      "ScenarioOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/FigureOut"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "changes",
+          "figures",
+          "proposal"
+        ],
+        "title": "ScenarioOut",
+        "type": "object"
+      },
       "SimulatorInput": {
         "additionalProperties": false,
         "properties": {
@@ -10425,7 +10896,8 @@
               "goal",
               "insurance",
               "tax",
-              "calculator"
+              "calculator",
+              "pick"
             ],
             "title": "Kind",
             "type": "string"
@@ -12720,6 +13192,103 @@
         ],
         "title": "WalletSummary",
         "type": "object"
+      },
+      "WhatIfIn": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectIn"
+          }
+        },
+        "required": [
+          "subject",
+          "question"
+        ],
+        "title": "WhatIfIn",
+        "type": "object"
+      },
+      "WhatIfOut": {
+        "properties": {
+          "baseline": {
+            "items": {
+              "$ref": "#/components/schemas/FigureOut"
+            },
+            "title": "Baseline",
+            "type": "array"
+          },
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "clarify": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarify"
+          },
+          "disclaimer": {
+            "default": "Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "usage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Id"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "feature",
+          "title",
+          "baseline",
+          "variants",
+          "dropped",
+          "clarify",
+          "usage_id",
+          "charged_inr"
+        ],
+        "title": "WhatIfOut",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -12829,6 +13398,62 @@
           }
         ],
         "summary": "Blog Draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/faq-suggestions": {
+      "post": {
+        "description": "FAQ drafts from the questions the help bot couldn't answer. Nothing is saved; 409 if there are none.",
+        "operationId": "faq_suggestions_api_v1_admin_ai_faq_suggestions_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaqSuggestionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Faq Suggestions",
         "tags": [
           "admin"
         ]
@@ -13567,6 +14192,125 @@
           }
         ],
         "summary": "Update Faq",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/content/help-questions": {
+      "get": {
+        "description": "Questions the help bot couldn't answer, newest first. Who asked isn't kept.",
+        "operationId": "help_questions_api_v1_admin_content_help_questions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HelpQuestionOut"
+                  },
+                  "title": "Response Help Questions Api V1 Admin Content Help Questions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Help Questions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/content/help-questions/clear": {
+      "post": {
+        "description": "Takes questions off the open list without writing an FAQ for them.",
+        "operationId": "clear_help_questions_api_v1_admin_content_help_questions_clear_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tenant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Clear Help Questions",
         "tags": [
           "admin"
         ]
@@ -16029,6 +16773,53 @@
         ]
       }
     },
+    "/api/v1/ai/calculators/route": {
+      "post": {
+        "description": "Picks the calculator for a question, with the values it states. Nothing is run or saved.",
+        "operationId": "route_calculator_api_v1_ai_calculators_route_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Route Calculator",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/ai/conversations": {
       "get": {
         "operationId": "list_conversations_api_v1_ai_conversations_get",
@@ -16279,6 +17070,53 @@
         ]
       }
     },
+    "/api/v1/ai/help": {
+      "post": {
+        "description": "Answers a question about using the app from the tenant's help pages, citing them. Free.",
+        "operationId": "help_answer_api_v1_ai_help_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Help Answer",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/ai/insights": {
       "get": {
         "operationId": "get_insights_api_v1_ai_insights_get",
@@ -16450,6 +17288,53 @@
           }
         ],
         "summary": "Status",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/what-if": {
+      "post": {
+        "description": "Compares a goal, tax year or calculator result with the changes a question asks about. Nothing is\nsaved: each scenario comes with a suggestion to confirm.",
+        "operationId": "what_if_api_v1_ai_what_if_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatIfOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "What If",
         "tags": [
           "ai"
         ]
@@ -18521,6 +19406,60 @@
           }
         ],
         "summary": "Help Page",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/api/v1/content/help/search": {
+      "get": {
+        "description": "Published posts and shown FAQs matching any of the words, best first.",
+        "operationId": "help_search_page_api_v1_content_help_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HelpHit"
+                  },
+                  "title": "Response Help Search Page Api V1 Content Help Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Help Search Page",
         "tags": [
           "content"
         ]

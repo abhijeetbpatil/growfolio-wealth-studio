@@ -20,7 +20,7 @@ from app.modules.calculators.api.router import router as calculators_router
 from app.modules.calculators.infrastructure.models import SavedPlan
 from app.modules.content.api.router import admin_router as admin_content_router
 from app.modules.content.api.router import router as content_router
-from app.modules.content.infrastructure.models import BlogPost, Faq
+from app.modules.content.infrastructure.models import BlogPost, Faq, HelpQuestion
 from app.modules.dashboard.api.router import router as dashboard_router
 from app.modules.inbox.api.router import router as inbox_router
 from app.modules.inbox.infrastructure.models import InboxSettings, Notification
@@ -78,6 +78,7 @@ __all__ = [
     "CouponRedemption",
     "Faq",
     "Goal",
+    "HelpQuestion",
     "Holding",
     "InboxSettings",
     "InsurancePolicy",

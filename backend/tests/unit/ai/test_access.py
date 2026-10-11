@@ -25,9 +25,9 @@ OPEN = Limits(
 def test_every_reason_has_a_message_and_every_feature_a_known_permission() -> None:
     assert set(MESSAGES) == {"ai_off", "feature_off", "no_permission", "budget", "daily_limit", "top_up"}
     assert all(f.permission in Permission for f in FEATURES.values())
-    # Free features (the weekly digest) still count towards the daily limit and the budget.
+    # Free features (the help bot and the weekly digest) still count towards the daily limit and the budget.
     assert all(f.price >= 0 for f in FEATURES.values())
-    assert {k for k, f in FEATURES.items() if f.price == 0} == {"digest.weekly"}
+    assert {k for k, f in FEATURES.items() if f.price == 0} == {"digest.weekly", "help.answer"}
 
 
 def test_the_four_tiers() -> None:

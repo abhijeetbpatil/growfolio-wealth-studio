@@ -9,6 +9,7 @@ import { FormField } from '@/components/shared/FormField'
 import { TextareaField } from '@/components/shared/TextareaField'
 import { FormActions } from '@/features/wealth/components/EntitySheet'
 import { orNull, str } from '@/features/wealth/forms'
+import type { FaqSuggestion } from '@/features/ai/types'
 import { applyServerErrors } from '@/lib/errors'
 
 import { useSaveFaq } from '../hooks/useContent'
@@ -29,13 +30,15 @@ const FIELDS = Object.keys(schema.shape) as (keyof Values)[]
 
 type Props = {
   faq?: Faq
+  /** An AI suggestion to start a new question from. It starts hidden, so an editor checks it first. */
+  suggestion?: FaqSuggestion
   tenant?: string
   /** Existing categories, offered as suggestions so spellings stay consistent. */
   categories: string[]
   onDone: () => void
 }
 
-export function FaqForm({ faq, tenant, categories, onDone }: Props) {
+export function FaqForm({ faq, suggestion, tenant, categories, onDone }: Props) {
   const save = useSaveFaq()
   const [formError, setFormError] = useState<string | null>(null)
   const { register, handleSubmit, setError, formState } = useForm<
@@ -45,11 +48,11 @@ export function FaqForm({ faq, tenant, categories, onDone }: Props) {
   >({
     resolver: zodResolver(schema),
     defaultValues: {
-      question: faq?.question ?? '',
-      answer: faq?.answer ?? '',
-      category: faq?.category ?? '',
+      question: faq?.question ?? suggestion?.question ?? '',
+      answer: faq?.answer ?? suggestion?.answer ?? '',
+      category: faq?.category ?? suggestion?.category ?? '',
       position: str(faq?.position ?? 0),
-      is_active: faq?.is_active ?? true,
+      is_active: faq?.is_active ?? !suggestion,
     },
   })
   const e = formState.errors
@@ -59,7 +62,12 @@ export function FaqForm({ faq, tenant, categories, onDone }: Props) {
     // A blank category goes as null, which also clears it on edit.
     const body = { ...v, category: orNull(v.category), position: Number(v.position) }
     try {
-      await save.mutateAsync(faq ? { id: faq.id, body } : { id: null, tenant, body })
+      await save.mutateAsync(
+        faq
+          ? { id: faq.id, body }
+          : // Saving clears the unanswered questions this one answers.
+            { id: null, tenant, body: { ...body, resolves: suggestion?.question_ids } },
+      )
       onDone()
     } catch (err) {
       setFormError(applyServerErrors(err, setError, FIELDS))

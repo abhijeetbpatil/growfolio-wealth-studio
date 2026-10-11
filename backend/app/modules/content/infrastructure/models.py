@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, SmallInteger, String, Text, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, SmallInteger, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -42,3 +42,17 @@ class Faq(UUIDPk, Timestamps, Base):
     category: Mapped[str | None] = mapped_column(String(60))
     position: Mapped[int] = mapped_column(SmallInteger, default=0)
     is_active: Mapped[bool] = mapped_column(default=True)
+
+
+class HelpQuestion(UUIDPk, Base):
+    """A question the help bot couldn't answer from the help content. Kept per tenant with no link to who
+    asked, and scrubbed of identifiers, so admins can turn the common ones into FAQs."""
+
+    __tablename__ = "help_questions"
+    __table_args__ = (Index("ix_help_questions_tenant_open", "tenant_id", "resolved_at", "created_at"),)
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
+    question: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Set when an FAQ that answers it is saved, or the admin clears it.
+    resolved_at: Mapped[datetime | None]

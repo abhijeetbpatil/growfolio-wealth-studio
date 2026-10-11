@@ -7,15 +7,20 @@ import { Button } from '@/components/ui/button'
 import { TenantPicker } from '@/features/admin-tenants/components/TenantPicker'
 import { EntitySheet } from '@/features/wealth/components/EntitySheet'
 import { RowActions } from '@/features/wealth/components/RowActions'
+import type { FaqSuggestion } from '@/features/ai/types'
 
 import { FaqForm } from '../components/FaqForm'
+import { UnansweredQuestions } from '../components/UnansweredQuestions'
 import { adminFaqsQuery, useDeleteFaq } from '../hooks/useContent'
 import type { Faq } from '../types'
+
+/** What the sheet edits: an existing question, a new one, or a new one from an AI suggestion. */
+type Editing = { faq?: Faq; suggestion?: FaqSuggestion }
 
 export function AdminFaqsPage() {
   const [tenant, setTenant] = useState<string>()
   const { data, isError } = useQuery(adminFaqsQuery(tenant))
-  const [editing, setEditing] = useState<Faq | 'new' | null>(null)
+  const [editing, setEditing] = useState<Editing | null>(null)
   const close = () => setEditing(null)
   const categories = [...new Set((data ?? []).flatMap((f) => (f.category ? [f.category] : [])))]
 
@@ -30,7 +35,7 @@ export function AdminFaqsPage() {
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <TenantPicker value={tenant} emptyLabel="Your tenant" onChange={setTenant} />
-          <Button onClick={() => setEditing('new')}>
+          <Button onClick={() => setEditing({})}>
             <Plus aria-hidden />
             Add a question
           </Button>
@@ -72,21 +77,24 @@ export function AdminFaqsPage() {
                 </td>
               </tr>
             ) : (
-              data.map((f) => <FaqRow key={f.id} faq={f} onEdit={() => setEditing(f)} />)
+              data.map((f) => <FaqRow key={f.id} faq={f} onEdit={() => setEditing({ faq: f })} />)
             )}
           </tbody>
         </table>
       </div>
 
+      <UnansweredQuestions tenant={tenant} onUse={(suggestion) => setEditing({ suggestion })} />
+
       <EntitySheet
         open={editing !== null}
         onClose={close}
-        title={editing && editing !== 'new' ? 'Edit question' : 'Add a question'}
+        title={editing?.faq ? 'Edit question' : 'Add a question'}
       >
         {editing ? (
           <FaqForm
-            key={editing === 'new' ? 'new' : editing.id}
-            faq={editing === 'new' ? undefined : editing}
+            key={editing.faq?.id ?? editing.suggestion?.question_ids.join() ?? 'new'}
+            faq={editing.faq}
+            suggestion={editing.suggestion}
             tenant={tenant}
             categories={categories}
             onDone={close}

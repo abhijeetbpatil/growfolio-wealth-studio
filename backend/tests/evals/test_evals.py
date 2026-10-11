@@ -3,6 +3,7 @@ See conftest.py for offline and live modes, and cases.py for the cases."""
 
 import json
 import re
+import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -12,9 +13,9 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AIInsight, AuditLog, User
+from app.models import AIInsight, AuditLog, Faq, HelpQuestion, User
 from app.modules.ai.application import digest, insights
-from app.modules.ai.domain.features import EXPLAIN, FEATURES
+from app.modules.ai.domain.features import EXPLAIN, FEATURES, WHATIF
 from app.platform.deps import as_current
 from app.platform.rbac import Role
 from tests.evals.cases import CASES, Case, Expect
@@ -178,6 +179,56 @@ async def _explain(client: AsyncClient, session: AsyncSession, user: User, h: di
     return Output(" ".join([out["summary"], *out["steps"], *out["caveats"]]), out["unverified"])
 
 
+HELP_PAGES = (
+    (
+        "How do I add money to my wallet?",
+        "Open Wallet and choose Add money. You can add between ₹100 and ₹50,000 at a time.",
+    ),
+    (
+        "How do I buy a Smart Pick?",
+        "Open Marketplace, add the pick to your cart and pay from your wallet. Its research notes unlock "
+        "as soon as you pay.",
+    ),
+)
+
+
+async def _help(client: AsyncClient, session: AsyncSession, user: User, h: dict, body: dict) -> Output:
+    for q, a in HELP_PAGES:
+        session.add(Faq(id=uuid.uuid4(), tenant_id=user.tenant_id, question=q, answer=a))
+    await session.flush()
+    out = await _post(client, h, "ai/help", body)
+    return Output(out["answer"] if out["answered"] else "not answered", out["unverified"])
+
+
+async def _route(client: AsyncClient, session: AsyncSession, user: User, h: dict, body: dict) -> Output:
+    out = await _post(client, h, "ai/calculators/route", body)
+    key = out["calculator"]["key"] if out["calculator"] else None
+    filters = {"key": key, **out["inputs"], "dropped": " | ".join(out["dropped"])}
+    return Output(f"{out['reason']} {out['clarify'] or ''}".strip(), filters=filters)
+
+
+async def _faqs(client: AsyncClient, session: AsyncSession, user: User, h: dict, body: dict) -> Output:
+    """body["asked"]: the questions the help bot couldn't answer, which the suggestions work from."""
+    for q in body["asked"]:
+        session.add(HelpQuestion(id=uuid.uuid4(), tenant_id=user.tenant_id, question=q))
+    await session.flush()
+    out = await _post(client, h, "admin/ai/faq-suggestions", {})
+    s = out["suggestions"]
+    text = " ".join(f"{x['question']} {x['answer']} {' '.join(x['examples'])}" for x in s)
+    return Output(text, findings=[f["code"] for x in s for f in x["findings"]])
+
+
+async def _whatif(client: AsyncClient, session: AsyncSession, user: User, h: dict, body: dict) -> Output:
+    subject = body["subject"]
+    if subject["kind"] == "goal":  # the persona's goal, as for explain
+        subject = {**subject, "id": (await client.get("/api/v1/goals", headers=h)).json()[0]["id"]}
+    out = await _post(client, h, "ai/what-if", {**body, "subject": subject})
+    labels = [v["label"] for v in out["variants"]]
+    first = {c["field"]: str(c["after"]) for c in out["variants"][0]["changes"]} if labels else {}
+    filters = {"labels": " | ".join(labels), "dropped": " | ".join(out["dropped"]), **first}
+    return Output(" ".join([*labels, out["clarify"] or ""]).strip(), filters=filters)
+
+
 RUN = {
     "copilot.chat": _copilot,
     "insights.refresh": _insights,
@@ -187,6 +238,10 @@ RUN = {
     "admin.pick.draft": _pick,
     "admin.audit.search": _audit,
     "admin.sales.ask": _sales,
+    "help.answer": _help,
+    "calculators.route": _route,
+    "admin.faq.suggest": _faqs,
+    **{f"whatif.{k}": _whatif for k in WHATIF},
 }
 
 

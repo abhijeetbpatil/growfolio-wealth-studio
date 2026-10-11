@@ -2,6 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { ArrowLeft, ExternalLink, LockKeyhole } from 'lucide-react'
 
+import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 import { formatDate } from '@/features/wealth/format'
 
 import { CartButton } from '../components/CartButton'
@@ -16,6 +17,8 @@ const route = getRouteApi('/_app/marketplace/$id')
 export function PickPage() {
   const { id } = route.useParams()
   const pick = useSuspenseQuery(pickQuery(id)).data
+  // Only buyers can ask about a pick: the answers come from its paid research notes.
+  usePageSubject(pick.premium ? { kind: 'pick', id: pick.id } : null, 'this pick')
 
   return (
     <article className="grid gap-8">

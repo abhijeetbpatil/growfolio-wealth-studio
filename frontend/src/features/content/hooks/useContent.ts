@@ -13,6 +13,14 @@ export const tagsQuery = queryOptions({ queryKey: ['content', 'tags'], queryFn: 
 export const postQuery = (slug: string) =>
   queryOptions({ queryKey: ['content', 'post', slug], queryFn: () => svc.fetchPost(slug) })
 export const helpQuery = queryOptions({ queryKey: ['content', 'faqs'], queryFn: svc.fetchHelp })
+/** Word-level search over FAQs and published articles, for terms of two letters or more. */
+export const helpSearchQuery = (q: string) =>
+  queryOptions({
+    queryKey: ['content', 'help-search', q],
+    queryFn: () => svc.searchHelp(q),
+    enabled: q.length >= 2,
+    staleTime: 60_000,
+  })
 
 // ---- Admin
 export const adminPostsQuery = (f: Parameters<typeof svc.adminPosts>[0]) =>
@@ -20,6 +28,12 @@ export const adminPostsQuery = (f: Parameters<typeof svc.adminPosts>[0]) =>
 /** The list leaves out bodies, so the editor fetches the full post. */
 export const adminPostQuery = (id: string) =>
   queryOptions({ queryKey: ['admin', 'content', 'post', id], queryFn: () => svc.adminPost(id) })
+/** Questions the help bot couldn't answer, for turning into FAQs. */
+export const helpQuestionsQuery = (tenant?: string) =>
+  queryOptions({
+    queryKey: ['admin', 'content', 'help-questions', tenant ?? null],
+    queryFn: () => svc.helpQuestions(tenant),
+  })
 export const adminFaqsQuery = (tenant?: string) =>
   queryOptions({
     queryKey: ['admin', 'content', 'faqs', tenant ?? null],
@@ -84,5 +98,11 @@ export const useDeleteFaq = () =>
   useContentMutation(
     (v: Named) => svc.deleteFaq(v.id),
     () => 'Question deleted',
+    true,
+  )
+export const useClearHelpQuestions = () =>
+  useContentMutation(
+    (v: { tenant?: string; ids: string[] }) => svc.clearHelpQuestions(v),
+    (v) => (v.ids.length === 1 ? 'Question cleared' : `${v.ids.length} questions cleared`),
     true,
   )
