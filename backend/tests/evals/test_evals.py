@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AIInsight, AuditLog, User
-from app.modules.ai.application import insights
+from app.modules.ai.application import digest, insights
 from app.modules.ai.domain.features import EXPLAIN, FEATURES
 from app.platform.deps import as_current
 from app.platform.rbac import Role
@@ -139,6 +139,13 @@ async def _insights(client: AsyncClient, session: AsyncSession, user: User, h: d
     return Output(text, ["dropped"] * log.data["dropped"])
 
 
+async def _digest(client: AsyncClient, session: AsyncSession, user: User, h: dict, body: dict) -> Output:
+    row = await digest.write(session, await as_current(session, user))
+    log = await session.scalar(select(AuditLog).where(AuditLog.action == "ai.digest.generated"))
+    assert row is not None and log is not None
+    return Output(f"{row.title} {row.body}", ["dropped"] if log.data["dropped"] else [])
+
+
 async def _blog(client: AsyncClient, session: AsyncSession, user: User, h: dict, body: dict) -> Output:
     out = await _post(client, h, "admin/ai/blog-draft", body)
     d = out["draft"]
@@ -174,6 +181,7 @@ async def _explain(client: AsyncClient, session: AsyncSession, user: User, h: di
 RUN = {
     "copilot.chat": _copilot,
     "insights.refresh": _insights,
+    "digest.weekly": _digest,
     **{f"explain.{k}": _explain for k in EXPLAIN},
     "admin.blog.draft": _blog,
     "admin.pick.draft": _pick,

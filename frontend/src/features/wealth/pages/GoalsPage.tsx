@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { Nudges } from '@/features/inbox/components/Nudges'
 
 import { EntitySheet } from '../components/EntitySheet'
 import { GoalForm } from '../components/GoalForm'
@@ -61,6 +62,8 @@ export function GoalsPage() {
           Add a goal
         </Button>
       </header>
+
+      <Nudges area="goals" />
 
       {unused.length > 0 ? (
         <section aria-labelledby="goal-starters" className="grid gap-3">

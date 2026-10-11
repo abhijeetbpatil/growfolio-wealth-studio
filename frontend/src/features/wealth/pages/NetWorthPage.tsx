@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { Nudges } from '@/features/inbox/components/Nudges'
 import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { EntitySheet } from '../components/EntitySheet'
@@ -41,6 +42,8 @@ export function NetWorthPage() {
           investments come in from the portfolio automatically.
         </p>
       </header>
+
+      <Nudges area="net_worth" />
 
       <ExplainPanel subject={{ kind: 'net_worth' }} what="my net worth" />
 

@@ -10,12 +10,15 @@ export function Composer({
   onSend,
   busy,
   id = 'copilot-input',
+  initial = '',
 }: {
   onSend: (text: string) => Promise<unknown>
   busy: boolean
   id?: string
+  /** A question to start from, e.g. one an inbox nudge suggests. */
+  initial?: string
 }) {
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initial)
   const trimmed = text.trim()
 
   async function send() {

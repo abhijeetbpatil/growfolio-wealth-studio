@@ -6,6 +6,7 @@ import { Logo } from '@/components/shared/Logo'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { AskBar, AskBarProvider } from '@/features/ai/components/AskBar'
+import { InboxBell } from '@/features/inbox/components/InboxBell'
 
 import { SidebarNav } from './SidebarNav'
 import { UserMenu } from './UserMenu'
@@ -53,6 +54,7 @@ export function UserLayout() {
             </div>
             <div className="ml-auto flex items-center gap-2">
               <AskBar />
+              <InboxBell />
               <UserMenu />
             </div>
           </header>

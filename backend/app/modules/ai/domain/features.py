@@ -10,7 +10,7 @@ from app.platform.rbac import Permission
 Tier = Literal["fast", "smart"]
 """fast: the cheap model (AI_INSIGHTS_MODEL). smart: the stronger one (AI_COPILOT_MODEL)."""
 
-Capability = Literal["insights", "ask", "explain", "draft", "query"]
+Capability = Literal["insights", "ask", "explain", "proactive", "draft", "query"]
 """The reusable capability behind a feature (docs/ai-native-plan.md §1); stored as `ai_usage.purpose`."""
 
 
@@ -72,6 +72,17 @@ FEATURES: dict[str, Feature] = {
                 "explain-1",
             )
             for subject, label in EXPLAIN.items()
+        ),
+        # Free, but it still counts towards the daily limit and the monthly budget.
+        Feature(
+            "digest.weekly",
+            "Weekly digest",
+            "user",
+            Permission.AI_USE,
+            "proactive",
+            "fast",
+            Decimal("0.00"),
+            "digest-1",
         ),
         Feature(
             "admin.blog.draft",

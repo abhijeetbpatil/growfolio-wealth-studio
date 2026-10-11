@@ -27,6 +27,11 @@ class InsightsDraft(BaseModel):
     items: list[InsightDraft] = Field(max_length=6, description="Most urgent first.")
 
 
+class DigestDraft(BaseModel):
+    headline: str = Field(max_length=120, description="One short sentence on the week.")
+    summary: str = Field(max_length=700, description="Two to four sentences, most urgent first.")
+
+
 class CopilotDraft(BaseModel):
     answer: str = Field(max_length=4000, description="Plain text. Short paragraphs or simple lists.")
     follow_ups: list[Annotated[str, StringConstraints(max_length=120)]] = Field(

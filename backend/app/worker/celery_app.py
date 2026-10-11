@@ -20,6 +20,11 @@ celery_app.conf.update(
             "task": "app.worker.tasks.refresh_stale_insights",
             "schedule": crontab(minute=0, hour=22, day_of_week="sun"),
         },
+        # Mondays 07:30 IST, so the week's digest is waiting when people start the week.
+        "weekly-digests": {
+            "task": "app.worker.tasks.send_weekly_digests",
+            "schedule": crontab(minute=0, hour=2, day_of_week="mon"),
+        },
     },
 )
 

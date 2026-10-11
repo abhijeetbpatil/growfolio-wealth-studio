@@ -22,6 +22,8 @@ from app.modules.content.api.router import admin_router as admin_content_router
 from app.modules.content.api.router import router as content_router
 from app.modules.content.infrastructure.models import BlogPost, Faq
 from app.modules.dashboard.api.router import router as dashboard_router
+from app.modules.inbox.api.router import router as inbox_router
+from app.modules.inbox.infrastructure.models import InboxSettings, Notification
 from app.modules.marketplace.api.router import admin_router as admin_marketplace_router
 from app.modules.marketplace.api.router import router as marketplace_router
 from app.modules.marketplace.api.router import sales_router
@@ -77,9 +79,11 @@ __all__ = [
     "Faq",
     "Goal",
     "Holding",
+    "InboxSettings",
     "InsurancePolicy",
     "NetWorthItem",
     "NetWorthSnapshot",
+    "Notification",
     "Order",
     "OrderItem",
     "PasswordResetToken",
@@ -109,6 +113,7 @@ ROUTERS: list[APIRouter] = [
     insurance_router,
     tax_router,
     dashboard_router,
+    inbox_router,
     ai_router,
     admin_ai_router,
     admin_tenants_router,

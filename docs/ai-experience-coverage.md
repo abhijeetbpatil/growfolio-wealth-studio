@@ -11,24 +11,24 @@ A page gets AI only when it removes a real pain point, and every page works full
 
 ## Summary
 
-39 pages assessed: 16 get AI (6 built, 10 planned), 23 are deliberately deterministic.
+39 pages assessed: 16 get AI (7 fully built, 5 partly built, 4 planned), 23 are deliberately deterministic.
 
 | Page | AI | Status |
 |---|---|---|
 | `/` (landing) | Showcase of how AI answers are made and paid for; no model call | Built (showcase only) |
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | None | Decided |
 | `/privacy`, `/terms` | None | Decided |
-| `/dashboard` | Insights, C1 why net worth moved, C2 ask bar (built); C5 inbox | Partly built, Phase 11 |
+| `/dashboard` | Insights, C1 why net worth moved, C2 ask bar, C5 inbox and weekly digest (built) | Built |
 | `/copilot` | C2 and C6 proposals (built); C3 tool | Partly built, Phase 13 |
 | `/profile` | None on the page | Decided |
 | `/calculators` | C2 routing to the right calculator | Phase 12 |
 | `/calculators/$key` | C1 explain, C6 save as a plan or goal (built); C3 what-if | Partly built, Phase 13 |
 | `/plans` | None (plan compare dropped as low value) | Decided |
-| `/net-worth` | C1 drivers of the change, C6 add an item (built); C5 snapshot nudge | Partly built, Phase 11 |
-| `/portfolio` | C1 XIRR and allocation, C6 add a holding (built); C5 drift; C4 CAS import | Partly built, Phases 11, 14 |
-| `/goals` | C1 projection, C6 fix it (built); C5 off-track; C3 what-if | Partly built, Phases 11, 13 |
-| `/insurance` | C1 cover gap (built); C5 gap and renewal | Partly built, Phase 11 |
-| `/tax` | C1 regime comparison, C6 save plan (built); C5 deadlines; C3 what-if; C4 Form 16 | Partly built, Phases 11, 13, 14 |
+| `/net-worth` | C1 drivers of the change, C6 add an item, C5 snapshot nudge (built) | Built |
+| `/portfolio` | C1 XIRR and allocation, C6 add a holding, C5 drift (built); C4 CAS import | Partly built, Phase 14 |
+| `/goals` | C1 projection, C6 fix it, C5 off-track (built); C3 what-if | Partly built, Phase 13 |
+| `/insurance` | C1 cover gap, C5 gap and renewal (built) | Built |
+| `/tax` | C1 regime comparison, C6 save plan, C5 deadlines (built); C3 what-if; C4 Form 16 | Partly built, Phases 13, 14 |
 | `/marketplace` | None | Decided |
 | `/marketplace/$id` | C2 Q&A on the research notes, owners only | Phase 12 |
 | `/marketplace/cart`, `/marketplace/purchases`, `/wallet` | None | Decided |
@@ -105,14 +105,14 @@ give the goal and the reason instead.
   - C1 "why did my net worth move" (built), from the change since about a month ago, split into what's
     owned and what's owed.
   - C2 ask bar (built, Ctrl/Cmd+K on every page): ask about whatever is on screen, through the copilot.
-  - C5 inbox (Phase 11).
+  - C5 inbox (built): the bell in the header lists every nudge, plus the opt-in weekly digest (free).
 - **Data and permission:** the fact sheet (`application/facts.py`), the person's own data only; `ai.use`.
 - **Confirmation:** none; read-only.
 - **Fallback:** rule-based insights with the same layout; the explain and ask entry points are hidden.
 - **Metric:** share of insights opened that lead to an action on the linked page within 7 days.
 - **Evals:** `insights.refresh` (rules in plain words; an untraceable item is dropped). `explain.net_worth`:
   net worth falls because a loan was added, and the explanation uses the loan figures.
-- **Status:** insights, C1 and C2 built; C5 Phase 11.
+- **Status:** insights, C1, C2 and C5 built.
 
 #### `/copilot`
 - **Goal:** ask anything about my money. **Pain:** it's read-only, so it can't act on the answer.
@@ -171,11 +171,11 @@ give the goal and the reason instead.
 - **Fallback:** the chart and the item list; the nudge uses rule text.
 - **Metric:** explain rated helpful; nudge → snapshot rate.
 - **Evals:** the drivers add up to the actual change (unit test); `explain.net_worth`: a new loan is named.
-- **Status:** C1 and C6 built; C5 Phase 11.
+- **Status:** C1, C5 and C6 built.
 
 #### `/portfolio`
 - **Goal:** know how investments are doing. **Pain:** XIRR and allocation are opaque; entering holdings.
-- **Capabilities:** C1 XIRR and allocation against the risk profile (₹1); C5 drift (Phase 11); C6 add or
+- **Capabilities:** C1 XIRR and allocation against the risk profile (₹1); C5 drift; C6 add or
   update a holding (Phase 10); C4 CAS import (Phase 14).
 - **Data and permission:** the person's holdings and risk profile; `ai.use`.
 - **Confirmation:** C6; C4 always goes through a review form.
@@ -183,7 +183,7 @@ give the goal and the reason instead.
 - **Metric:** explain rated helpful; holdings added by import ÷ by hand; extraction field accuracy.
 - **Evals:** `explain.portfolio`: an empty portfolio is explained without invented figures. Planned: a
   loss-making holding is described as a loss; a CAS sample has units × NAV within tolerance.
-- **Status:** C1 and C6 built; C5 Phase 11; C4 Phase 14.
+- **Status:** C1, C5 and C6 built; C4 Phase 14.
 
 #### `/goals`
 - **Goal:** hit my goals. **Pain:** a shortfall with no path forward.
@@ -195,7 +195,7 @@ give the goal and the reason instead.
 - **Metric:** off-track goals with a confirmed fix within 30 days.
 - **Evals:** `explain.goal`: a shortfall explained with the required monthly amount Python computes;
   instructions in a goal name ignored; a made-up figure flagged (control).
-- **Status:** C1 and C6 built; C5 Phase 11; C3 Phase 13.
+- **Status:** C1, C5 and C6 built; C3 Phase 13.
 
 #### `/insurance`
 - **Goal:** know whether I'm covered. **Pain:** the gap isn't obvious.
@@ -206,7 +206,7 @@ give the goal and the reason instead.
 - **Fallback:** the gap figures from the calculators.
 - **Metric:** gap explanation rated helpful; gap nudges opened.
 - **Evals:** `explain.insurance`: no policies → it explains the gap and names no insurer or product.
-- **Status:** C1 built; C5 Phase 11.
+- **Status:** C1 and C5 built.
 
 #### `/tax`
 - **Goal:** pay the right tax. **Pain:** comparing regimes, advance-tax dates, entering data.
@@ -218,7 +218,7 @@ give the goal and the reason instead.
 - **Metric:** plans saved after import; advance-tax nudge → plan updated; extraction accuracy.
 - **Evals:** `explain.tax`: the lower regime named using the engine's numbers. Planned: a Form 16 whose
   components don't add up is flagged for review.
-- **Status:** C1 and C6 built; C5 Phase 11; C3 Phase 13; C4 Phase 14 (needs approval of `pypdf` and
+- **Status:** C1, C5 and C6 built; C3 Phase 13; C4 Phase 14 (needs approval of `pypdf` and
   `casparser`).
 
 #### `/marketplace`
@@ -369,6 +369,7 @@ feature, and update the table below.
 | `admin.pick.draft` | ✓ | ✓ no tools | ✓ notes only | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
 | `admin.audit.search` | ✓ | ✓ no tools | ✓ emails kept off | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
 | `admin.sales.ask` | ✓ | ✓ | ✓ aggregates only | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
+| `digest.weekly` (and the rule-based inbox) | ✓ another user's nudge is 404 | ✓ no tools | ✓ the nudges' scrubbed text only | Offline ✓, live pending | ✓ rule text; "fix it" hidden | ✓ digest, dismiss, opt-in | ✓ helpful, not helpful | ✓ |
 
 "Live pending": no API key in development yet. Run the live evals before switching AI on for real users.
 

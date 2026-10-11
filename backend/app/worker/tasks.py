@@ -91,3 +91,54 @@ def refresh_stale_insights() -> int:
     for user_id in ids:
         refresh_insights.delay(str(user_id))
     return len(ids)
+
+
+async def _write_digest(user_id: uuid.UUID) -> None:
+    from app.modules.ai.application import digest
+    from app.modules.inbox.application.service import digest_enabled
+    from app.platform.deps import as_current
+    from app.platform.identity.models import User
+
+    session, engine = _session()
+    try:
+        user = await session.get(User, user_id)
+        # Checked again here: they may have opted out since the job was queued.
+        if user is None or not user.is_active or not await digest_enabled(session, user_id):
+            return
+        await digest.write(session, await as_current(session, user))
+    finally:
+        await session.close()
+        await engine.dispose()
+
+
+@celery_app.task(acks_late=True, max_retries=0)  # type: ignore[untyped-decorator]
+def write_digest(user_id: str) -> None:
+    """One person's weekly digest. Falls back to the rule text itself if the model can't be used."""
+    asyncio.run(_write_digest(uuid.UUID(user_id)))
+
+
+async def _opted_in() -> list[uuid.UUID]:
+    from app.modules.inbox.infrastructure.models import InboxSettings
+    from app.platform.identity.models import User
+
+    session, engine = _session()
+    try:
+        rows = await session.scalars(
+            select(InboxSettings.user_id)
+            .join(User, User.id == InboxSettings.user_id)
+            .where(InboxSettings.weekly_digest, User.is_active)
+        )
+        return list(rows)
+    finally:
+        await session.close()
+        await engine.dispose()
+
+
+@celery_app.task  # type: ignore[untyped-decorator]
+def send_weekly_digests() -> int:
+    """Weekly: queue a digest for everyone who asked for one. Rule text goes out when AI is off."""
+    # ponytail: one task per opted-in user, all queued at once; batch by id ranges if that grows large.
+    ids = asyncio.run(_opted_in())
+    for user_id in ids:
+        write_digest.delay(str(user_id))
+    return len(ids)

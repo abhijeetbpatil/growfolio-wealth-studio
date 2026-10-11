@@ -22,3 +22,14 @@ export function usePageSubject(subject: Subject | null, title: string) {
     return () => set(null)
   }, [key, title, set])
 }
+
+export interface AskRequest {
+  question: string
+  page: PageSubject
+}
+
+export const AskAboutContext = createContext<(request: AskRequest) => void>(() => {})
+
+/** Opens the ask bar about a record with a question filled in. Not sent: the person sees the price
+ *  and can change the question first. Check `isAskShown` before offering it. */
+export const useAskAbout = () => useContext(AskAboutContext)

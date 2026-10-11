@@ -8,6 +8,7 @@ they're off. Every feature is in one registry, gated by role permissions and pai
 | `copilot.chat` | Members | `/copilot`, "Ask Growfolio" | Chat about the user's own finances, from read-only tools and the calculators. | ₹3 per answer |
 | `explain.<subject>` | Members | "Explain …" on the dashboard, net worth, portfolio, each goal, insurance, tax and calculator results | Puts the figures behind a result into words. The figures are worked out in Python and shown beside it. | ₹1, free while the figures are unchanged |
 | `insights.refresh` | Members | Dashboard, "Your check-in" | Rewrites the rules-based check-in in plain words. | ₹2 per summary |
+| `digest.weekly` | Members who opt in | Inbox (the header bell) | A short Monday summary of the person's open nudges. | Free (still counts toward the limits) |
 | `admin.blog.draft` | Staff | New blog post | A post draft from a topic and notes, with compliance findings. | ₹5 |
 | `admin.pick.draft` | Staff | New Smart Pick | A write-up from analyst notes, with compliance findings and unverified figures. | ₹5 |
 | `admin.audit.search` | Staff | Audit log | Turns a plain-words question into audit filters. | ₹1 |
@@ -38,6 +39,7 @@ application/subjects.py    loads a page's subject (net worth, goal, tax year, ca
 application/explain.py     "Explain this", cached per subject
 application/proposals.py   changes the copilot suggests: drafting, confirm, reject
 application/assist.py      the four staff assistants
+application/digest.py      the weekly digest written from the inbox nudges
 application/operations.py  the AI operations report and settings
 infrastructure/gateway.py  the only path to a model: routing, timeouts, retries, usage + cost
 infrastructure/models.py   ai_usage, ai_events, ai_settings, ai_feature_settings, ai_insights,
@@ -259,6 +261,34 @@ The model gets the drivers and returns `ExplanationDraft` (summary, up to 6 step
 
 **Cache.** One row per person and subject in `ai_explanations`, keyed by a hash of the drivers and the prompt version. The same figures return the saved explanation with `cached: true` and no charge; changed figures replace it. 60 explanations an hour per person.
 
+## Proactive: the inbox and the weekly digest (C5)
+
+Nudges live in their own module, `backend/app/modules/inbox/`, because they need no model:
+
+- **Triggers** (`domain/triggers.py`, pure and unit-tested) turn the person's figures into nudges with fixed
+  wording. A goal that's behind or past its date; an advance-tax instalment due within 30 days and not yet
+  covered by what's paid; unused 80C in the last quarter of the year (saved tax plans only); a policy due
+  for renewal or expired; no life or health cover, or a gap to the suggested cover; net-worth balances not
+  updated for 30 days; an equity share outside the usual range for the stated risk appetite (3+ holdings).
+- **Keys** name the event (`goal:{id}:behind`, `advance_tax:{fy}:{due}`, `renewal:{policy}:{end}` …), so a
+  re-check updates a nudge rather than repeating it, and the next instalment or renewal is new.
+- **Sync on read.** `GET /inbox` re-checks the triggers: new nudges are added, unchanged ones keep their
+  read and dismissed state, ones that no longer apply are marked resolved, and a resolved one that comes
+  back is unread again. There is no background scan.
+- **"Fix it".** Only nudges whose remedy is a change the copilot can propose (C6) carry a `fix` question:
+  off-track goals, unused 80C, stale net worth. Paying tax, buying cover and rebalancing don't. The
+  question is fixed text, and the record goes along as page context, so nothing the person typed (a goal's
+  name) is part of the question. The ask bar opens with it filled in, not sent, so the ₹3 price shows
+  first.
+
+**Weekly digest** (`digest.weekly`, opt-in on the inbox, off by default). Celery Beat runs
+`send_weekly_digests` on Mondays at 02:00 UTC (07:30 IST); it queues `write_digest` for each opted-in active
+user. `digest.write` syncs the nudges and, if there are any, asks the model for `DigestDraft` (headline,
+summary) from the nudges' scrubbed text. Numbers not in the nudges drop the AI version, and the rule text
+("Needs action: …. Worth a look: ….") is stored instead; the same happens with AI off or blocked. One digest
+per ISO week, stored as an inbox notification with `area: "digest"` and the `usage_id` for feedback.
+There is no email yet; add delivery when people ask for it.
+
 ## Guardrails (`domain/guardrails.py`, `application/facts.py`)
 
 - **Data minimisation.** The model sees an allow-listed fact sheet:
@@ -308,6 +338,9 @@ Written with `app.platform.audit.service.record` in the same transaction as the 
 | `ai.audit.searched` | Audit search returns filters | filters used, count dropped |
 | `ai.sales.answered` | A sales answer is returned | tool names called, count of unverified numbers |
 | `ai.settings.updated`, `ai.feature.updated` | An admin changes AI settings or a feature | what changed |
+| `ai.digest.generated` | A weekly digest is written | `source` (ai or rules), number of nudges, `dropped` |
+| `inbox.dismissed` | The person dismisses a nudge or digest | the nudge's key |
+| `inbox.settings_changed` | The weekly digest is turned on or off (only when it changes) | `weekly_digest` |
 
 AI charges are wallet entries (`ai_usage`), so they appear in the person's wallet history.
 
@@ -385,6 +418,12 @@ Both are audited. The admin console shows this at `/admin/ai`.
     when the wallet is short.
 - **Explain** (`ExplainPanel`): an "Explain …" button with its price on the dashboard, net worth, portfolio, insurance, tax, each goal, and calculator results. The result lists the steps, the drivers (signs in words: "Down ₹20,000", "Minus 3%"), caveats, unverified figures, feedback and the disclaimer. A calculator explanation is hidden once the inputs change. The button isn't shown when AI is off or the feature isn't the person's.
 - **Ask bar** (`AskBar`, Ctrl/Cmd+K, "Ask" in the header): pages call `usePageSubject(subject, title)` and the bar sends it as `context`. Answers show in the bar, with a link to continue in Ask Growfolio.
+- **Inbox** (`features/inbox`): a bell in the header with the unread count in its label, opening a sheet
+  with the digest (labelled when AI wrote it, with feedback and the disclaimer), the nudges (tone in an icon
+  and words, a link to the page, dismiss), "Mark all as read" and the digest switch. `Nudges` shows a
+  page's own nudges above its content on goals, tax, insurance, net worth and portfolio. "Ask how to fix it"
+  appears only where the ask bar does; it calls `useAskAbout()` to open the bar about that record with the
+  question filled in. Every successful mutation refetches the inbox, so a fixed goal's nudge clears at once.
 - **Proposals** (`ProposalCard`, in any answer): the title, a Now/Suggested table, Confirm and Dismiss. Confirming refetches the page data; a 409 (stale, expired) shows the server's reason.
 - **Staff assistants**, each inside `AiGate`, with findings, unverified figures and claims listed by
   `AiReview` ("N things to check"):

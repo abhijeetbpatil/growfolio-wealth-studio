@@ -127,6 +127,7 @@ The full schemas are in the OpenAPI document. Paths are relative to `/api/v1`.
 | **Auth** | `POST auth/register`, `POST auth/token`, `POST auth/logout`, `POST auth/password/forgot`, `POST auth/password/reset`, `POST auth/password/change`, `GET auth/me` |
 | **Profile** | `GET/PATCH profile` |
 | **Dashboard** | `GET dashboard` |
+| **Inbox** | `GET inbox` (re-checks the nudges, then lists them with the unread count and digest setting), `POST inbox/{id}/read`, `POST inbox/read-all`, `POST inbox/{id}/dismiss`, `PUT inbox/settings` |
 | **Calculators** | `GET calculators` (catalogue), `POST calculators/{type}` for 33 calculators (SIP, lumpsum, EMI, FD, RD, PPF, EPF, NPS, CAGR, FIRE, retirement, HRA, capital gains, …) |
 | **Saved plans** | `GET/POST saved-plans`, `GET/PATCH/DELETE saved-plans/{id}` |
 | **Net worth** | `GET net-worth`, `GET net-worth/history`, `POST net-worth/items`, `PATCH/DELETE net-worth/items/{id}` |

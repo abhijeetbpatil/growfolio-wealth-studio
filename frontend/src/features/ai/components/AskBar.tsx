@@ -1,15 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import { Sparkles } from 'lucide-react'
-import { useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 
-import { useAiFeature, useExposed } from '../hooks/useAiAccess'
+import { isAskShown, useAiFeature, useExposed } from '../hooks/useAiAccess'
 import { useAsk } from '../hooks/useCopilot'
 import {
+  AskAboutContext,
   PageSubjectContext,
   SetPageSubjectContext,
+  type AskRequest,
   type PageSubject,
 } from '../hooks/usePageSubject'
 import type { AskOut } from '../types'
@@ -19,17 +21,48 @@ import { AiError } from './AiReview'
 import { ChatMessage, Thinking } from './ChatMessage'
 import { Composer } from './Composer'
 
-// Same as the copilot page: when AI isn't on for this person, the bar isn't there.
-const HIDDEN = new Set(['ai_off', 'feature_off', 'no_permission'])
 const SHORTCUT =
   typeof navigator !== 'undefined' && /Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
-/** Holds what the current page shows, for the ask bar. Wraps the signed-in layout. */
+interface Bar {
+  open: boolean
+  /** A question asked from elsewhere (an inbox "fix it"), until the bar closes. */
+  request: AskRequest | null
+  setOpen: (open: boolean) => void
+  toggle: () => void
+}
+const BarContext = createContext<Bar | null>(null)
+
+/** Holds what the current page shows and whether the ask bar is open. Wraps the signed-in layout. */
 export function AskBarProvider({ children }: { children: ReactNode }) {
   const [page, setPage] = useState<PageSubject | null>(null)
+  const [open, setOpenState] = useState(false)
+  const [request, setRequest] = useState<AskRequest | null>(null)
+  const actions = useMemo(
+    () => ({
+      setOpen: (o: boolean) => {
+        setOpenState(o)
+        if (!o) setRequest(null)
+      },
+      toggle: () => {
+        setOpenState((o) => !o)
+        setRequest(null)
+      },
+      ask: (r: AskRequest) => {
+        setRequest(r)
+        setOpenState(true)
+      },
+    }),
+    [],
+  )
+  const bar = useMemo(() => ({ open, request, ...actions }), [open, request, actions])
   return (
     <SetPageSubjectContext value={setPage}>
-      <PageSubjectContext value={page}>{children}</PageSubjectContext>
+      <AskAboutContext value={actions.ask}>
+        <BarContext value={bar}>
+          <PageSubjectContext value={page}>{children}</PageSubjectContext>
+        </BarContext>
+      </AskAboutContext>
     </SetPageSubjectContext>
   )
 }
@@ -37,22 +70,25 @@ export function AskBarProvider({ children }: { children: ReactNode }) {
 /** Ask a question from any page (Ctrl/Cmd+K). When the page has said what it shows, the question
  *  is about that, and the answer can suggest changes to confirm here. */
 export function AskBar() {
-  const page = useContext(PageSubjectContext)
+  const bar = useContext(BarContext)
+  if (!bar) throw new Error('AskBar needs an AskBarProvider')
+  const { open, request, setOpen, toggle } = bar
+  const current = useContext(PageSubjectContext)
+  const page = request?.page ?? current
   const { feature, balance } = useAiFeature('copilot.chat')
-  const shown = feature !== undefined && !HIDDEN.has(feature.reason ?? '')
-  const [open, setOpen] = useState(false)
+  const shown = isAskShown(feature)
 
   useEffect(() => {
     if (!shown) return
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setOpen((o) => !o)
+        toggle()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [shown])
+  }, [shown, toggle])
 
   if (!shown) return null
   return (
@@ -85,8 +121,9 @@ export function AskBar() {
           {feature.allowed ? (
             // A fresh thread per page: a question asked on the goals page is about goals.
             <AskThread
-              key={page ? JSON.stringify(page.subject) : 'none'}
+              key={`${page ? JSON.stringify(page.subject) : 'none'}:${request?.question ?? ''}`}
               page={page}
+              initial={request?.question}
               price={<AiPrice feature={feature} balance={balance} unit="answer" />}
             />
           ) : (
@@ -98,7 +135,15 @@ export function AskBar() {
   )
 }
 
-function AskThread({ page, price }: { page: PageSubject | null; price: ReactNode }) {
+function AskThread({
+  page,
+  price,
+  initial,
+}: {
+  page: PageSubject | null
+  price: ReactNode
+  initial?: string
+}) {
   const ask = useAsk()
   const [turns, setTurns] = useState<AskOut[]>([])
   const conversation = turns.at(-1)?.conversation.id
@@ -127,7 +172,7 @@ function AskThread({ page, price }: { page: PageSubject | null; price: ReactNode
         ) : null}
       </div>
       <AiError error={ask.error} />
-      <Composer id="ask-bar-input" onSend={send} busy={ask.isPending} />
+      <Composer id="ask-bar-input" onSend={send} busy={ask.isPending} initial={initial} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         {price}
         {conversation ? (

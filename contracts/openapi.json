@@ -4684,6 +4684,64 @@
         "title": "HraOut",
         "type": "object"
       },
+      "InboxOut": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          },
+          "weekly_digest": {
+            "title": "Weekly Digest",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "unread",
+          "weekly_digest",
+          "disclaimer"
+        ],
+        "title": "InboxOut",
+        "type": "object"
+      },
+      "InboxSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "weekly_digest": {
+            "title": "Weekly Digest",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "weekly_digest"
+        ],
+        "title": "InboxSettingsIn",
+        "type": "object"
+      },
+      "InboxSettingsOut": {
+        "properties": {
+          "weekly_digest": {
+            "title": "Weekly Digest",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "weekly_digest"
+        ],
+        "title": "InboxSettingsOut",
+        "type": "object"
+      },
       "InsightItemOut": {
         "properties": {
           "action": {
@@ -5677,6 +5735,110 @@
           "items"
         ],
         "title": "NetWorthOut",
+        "type": "object"
+      },
+      "NotificationOut": {
+        "properties": {
+          "area": {
+            "enum": [
+              "goals",
+              "tax",
+              "insurance",
+              "net_worth",
+              "portfolio",
+              "digest"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "rules",
+              "ai"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "act",
+              "watch"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "usage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Id"
+          }
+        },
+        "required": [
+          "id",
+          "area",
+          "tone",
+          "title",
+          "body",
+          "subject",
+          "fix",
+          "source",
+          "usage_id",
+          "created_at",
+          "read"
+        ],
+        "title": "NotificationOut",
         "type": "object"
       },
       "NpsInput": {
@@ -18634,6 +18796,179 @@
         "summary": "Update Goal",
         "tags": [
           "goals"
+        ]
+      }
+    },
+    "/api/v1/inbox": {
+      "get": {
+        "operationId": "get_inbox_api_v1_inbox_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Inbox",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/api/v1/inbox/read-all": {
+      "post": {
+        "operationId": "read_all_api_v1_inbox_read_all_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read All",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/api/v1/inbox/settings": {
+      "put": {
+        "operationId": "set_settings_api_v1_inbox_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Settings",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/api/v1/inbox/{notification_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_api_v1_inbox__notification_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Dismiss",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/api/v1/inbox/{notification_id}/read": {
+      "post": {
+        "operationId": "read_api_v1_inbox__notification_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read",
+        "tags": [
+          "inbox"
         ]
       }
     },

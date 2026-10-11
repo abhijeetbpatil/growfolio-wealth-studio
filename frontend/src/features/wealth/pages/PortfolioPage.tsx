@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { Nudges } from '@/features/inbox/components/Nudges'
 import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { EntitySheet } from '../components/EntitySheet'
@@ -46,6 +47,8 @@ export function PortfolioPage() {
           Add a holding
         </Button>
       </header>
+
+      <Nudges area="portfolio" />
 
       <ExplainPanel subject={{ kind: 'portfolio' }} what="my portfolio" />
 

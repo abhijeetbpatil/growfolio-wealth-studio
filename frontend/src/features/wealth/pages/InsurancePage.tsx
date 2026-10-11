@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { Nudges } from '@/features/inbox/components/Nudges'
 import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { EntitySheet } from '../components/EntitySheet'
@@ -48,6 +49,8 @@ export function InsurancePage() {
           Add a policy
         </Button>
       </header>
+
+      <Nudges area="insurance" />
 
       <ExplainPanel subject={{ kind: 'insurance' }} what="my cover" />
 

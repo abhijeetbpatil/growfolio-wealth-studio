@@ -14,9 +14,14 @@ function onAuthError(err: unknown) {
   window.location.assign(`/login?redirect=${encodeURIComponent(here)}`)
 }
 
-export const queryClient = new QueryClient({
+export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onAuthError }),
-  mutationCache: new MutationCache({ onError: onAuthError }),
+  mutationCache: new MutationCache({
+    onError: onAuthError,
+    // Any change can start or clear a nudge (a goal edited, a policy renewed), and reading the inbox
+    // re-checks them. ponytail: one refetch per mutation; scope it by mutation key if that gets costly.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['inbox'] }),
+  }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
