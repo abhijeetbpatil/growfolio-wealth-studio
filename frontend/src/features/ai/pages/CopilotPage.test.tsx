@@ -71,6 +71,7 @@ const answer: AskOut = {
     follow_ups: [],
     tools: [],
     unverified: [],
+    proposals: [],
   },
   answer: {
     id: 'm2',
@@ -81,6 +82,7 @@ const answer: AskOut = {
     tools: ['Net worth'],
     unverified: [],
     usage_id: 'u1',
+    proposals: [],
   },
   disclaimer: DISCLAIMER,
   charged_inr: '3.00',

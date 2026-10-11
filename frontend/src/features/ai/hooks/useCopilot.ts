@@ -61,3 +61,15 @@ export function useDeleteConversation() {
       toast.error(err instanceof ApiError ? err.message : 'Could not delete it. Try again.'),
   })
 }
+
+/** Confirms or rejects a suggestion. Confirming can change goals, net worth, holdings, a saved plan
+ *  or a tax plan, and a 409 means the server moved it on (stale, expired), so everything refetches. */
+export function useProposalAction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'confirm' | 'reject' }) =>
+      action === 'confirm' ? svc.confirmProposal(id) : svc.rejectProposal(id),
+    // ponytail: refetches every active query; scope it by proposal kind if that gets heavy.
+    onSettled: () => qc.invalidateQueries(),
+  })
+}

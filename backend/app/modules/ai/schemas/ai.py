@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.ai.domain.access import Reason
 from app.modules.ai.domain.guardrails import DISCLAIMER
+from app.modules.ai.schemas.explain import SubjectIn, SubjectKind
+from app.modules.ai.schemas.proposals import ProposalOut
 from app.modules.dashboard.domain.signals import Area, Tone
 
 # ---- What the models must return (validated before anything is stored or shown) -------------
@@ -67,6 +69,13 @@ class AskIn(BaseModel):
     message: Question
     conversation_id: uuid.UUID | None = None
     """Omit to start a new conversation."""
+    context: SubjectIn | None = None
+    """The page the person is asking from. Its figures are loaded on the server for the copilot."""
+
+
+class MessageContext(BaseModel):
+    kind: SubjectKind
+    title: str
 
 
 class MessageOut(BaseModel):
@@ -81,6 +90,10 @@ class MessageOut(BaseModel):
     """Figures in the answer that don't appear in anything the assistant looked at."""
     usage_id: uuid.UUID | None = None
     """Assistant only: the AI result to rate with POST /ai/events."""
+    context: MessageContext | None = None
+    """User only: the page they asked from."""
+    proposals: list[ProposalOut] = []
+    """Assistant only: changes it suggested, each to confirm or reject."""
 
 
 class ConversationOut(BaseModel):

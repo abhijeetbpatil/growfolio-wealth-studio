@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
 
 import { EntitySheet } from '../components/EntitySheet'
 import { GoalForm } from '../components/GoalForm'
@@ -227,6 +228,7 @@ function GoalRow({
           go. Move the date or mark what you have.
         </p>
       ) : null}
+      <ExplainPanel subject={{ kind: 'goal', id: g.id }} what="this goal" />
     </li>
   )
 }

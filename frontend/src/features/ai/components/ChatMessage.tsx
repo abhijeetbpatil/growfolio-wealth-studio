@@ -3,6 +3,7 @@ import { TriangleAlert } from 'lucide-react'
 import type { Message } from '../types'
 
 import { Feedback } from './AiAccess'
+import { ProposalCard } from './ProposalCard'
 
 /** One turn. Answers show what they looked at and flag any figure the server couldn't trace to the
  *  user's own data, so a model slip is visible rather than trusted. */
@@ -13,9 +14,14 @@ export function ChatMessage({
 }) {
   if (message.role === 'user') {
     return (
-      <div className="ml-auto max-w-[85%] rounded-lg bg-secondary px-4 py-3 whitespace-pre-line">
-        <span className="sr-only">You asked: </span>
-        {message.content}
+      <div className="ml-auto grid max-w-[85%] gap-1 rounded-lg bg-secondary px-4 py-3">
+        {message.context ? (
+          <p className="text-xs text-muted-foreground">Asked from {message.context.title}</p>
+        ) : null}
+        <p className="whitespace-pre-line">
+          <span className="sr-only">You asked: </span>
+          {message.content}
+        </p>
       </div>
     )
   }
@@ -37,6 +43,9 @@ export function ChatMessage({
           </span>
         </p>
       ) : null}
+      {message.proposals?.map((p) => (
+        <ProposalCard key={p.id} proposal={p} />
+      ))}
       {tools.length > 0 ? (
         <p className="text-xs text-muted-foreground">Looked at: {tools.join(', ')}</p>
       ) : null}

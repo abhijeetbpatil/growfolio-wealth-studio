@@ -9,9 +9,11 @@ const MAX = 2000
 export function Composer({
   onSend,
   busy,
+  id = 'copilot-input',
 }: {
   onSend: (text: string) => Promise<unknown>
   busy: boolean
+  id?: string
 }) {
   const [text, setText] = useState('')
   const trimmed = text.trim()
@@ -34,11 +36,11 @@ export function Composer({
         void send()
       }}
     >
-      <label htmlFor="copilot-input" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         Your question
       </label>
       <textarea
-        id="copilot-input"
+        id={id}
         rows={2}
         maxLength={MAX}
         value={text}

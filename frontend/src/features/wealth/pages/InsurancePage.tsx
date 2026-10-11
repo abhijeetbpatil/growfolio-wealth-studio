@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { EntitySheet } from '../components/EntitySheet'
 import { PolicyForm } from '../components/PolicyForm'
@@ -22,6 +24,7 @@ const RENEWAL: Record<Policy['renewal_status'], { label: string; className: stri
 }
 
 export function InsurancePage() {
+  usePageSubject({ kind: 'insurance' }, 'your insurance cover')
   const ins = useInsurance()
   const remove = useDeletePolicy()
   const [editing, setEditing] = useState<Policy | 'new' | null>(null)
@@ -45,6 +48,8 @@ export function InsurancePage() {
           Add a policy
         </Button>
       </header>
+
+      <ExplainPanel subject={{ kind: 'insurance' }} what="my cover" />
 
       <section aria-labelledby="ins-cover" className="grid gap-4">
         <h2 id="ins-cover" className="text-lg font-semibold">

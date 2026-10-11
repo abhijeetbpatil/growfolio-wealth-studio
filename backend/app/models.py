@@ -6,8 +6,10 @@ from app.modules.ai.api.router import admin_router as admin_ai_router
 from app.modules.ai.api.router import router as ai_router
 from app.modules.ai.infrastructure.models import (
     AIEvent,
+    AIExplanation,
     AIFeatureSetting,
     AIInsight,
+    AIProposal,
     AISettings,
     AIUsage,
     ChatMessage,
@@ -58,8 +60,10 @@ from app.platform.tenancy.models import Tenant
 
 __all__ = [
     "AIEvent",
+    "AIExplanation",
     "AIFeatureSetting",
     "AIInsight",
+    "AIProposal",
     "AISettings",
     "AIUsage",
     "AppRole",

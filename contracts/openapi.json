@@ -342,6 +342,16 @@
       "AskIn": {
         "additionalProperties": false,
         "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "conversation_id": {
             "anyOf": [
               {
@@ -1258,6 +1268,31 @@
         "title": "CategoryTotal",
         "type": "object"
       },
+      "ChangeOut": {
+        "properties": {
+          "after": {
+            "title": "After"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "label",
+          "after"
+        ],
+        "title": "ChangeOut",
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -2137,6 +2172,38 @@
         "title": "DebtRepaymentInput",
         "type": "object"
       },
+      "DriverOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "inr",
+              "pct",
+              "years",
+              "months",
+              "number",
+              "text",
+              "date"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "kind"
+        ],
+        "title": "DriverOut",
+        "type": "object"
+      },
       "EmergencyFundInput": {
         "additionalProperties": false,
         "properties": {
@@ -2509,6 +2576,89 @@
           "event"
         ],
         "title": "EventIn",
+        "type": "object"
+      },
+      "ExplainOut": {
+        "properties": {
+          "cached": {
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "charged_inr": {
+            "title": "Charged Inr",
+            "type": "string"
+          },
+          "disclaimer": {
+            "default": "Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/DriverOut"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unverified": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unverified",
+            "type": "array"
+          },
+          "usage_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Id"
+          }
+        },
+        "required": [
+          "feature",
+          "title",
+          "summary",
+          "steps",
+          "caveats",
+          "drivers",
+          "unverified",
+          "usage_id",
+          "cached",
+          "charged_inr"
+        ],
+        "title": "ExplainOut",
         "type": "object"
       },
       "FaqCreate": {
@@ -5228,11 +5378,47 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MessageContext": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "net_worth",
+              "portfolio",
+              "goal",
+              "insurance",
+              "tax",
+              "calculator"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "MessageContext",
+        "type": "object"
+      },
       "MessageOut": {
         "properties": {
           "content": {
             "title": "Content",
             "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "format": "date-time",
@@ -5251,6 +5437,14 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "proposals": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProposalOut"
+            },
+            "title": "Proposals",
+            "type": "array"
           },
           "role": {
             "enum": [
@@ -8147,6 +8341,90 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "ProposalOut": {
+        "description": "A change the copilot suggested. Nothing happens until the person confirms it.",
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "goal.create",
+              "goal.update",
+              "net_worth_item.create",
+              "net_worth_item.update",
+              "holding.create",
+              "holding.update",
+              "plan.create",
+              "tax_plan.save"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "status",
+          "changes",
+          "link",
+          "result_id",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ProposalOut",
+        "type": "object"
+      },
       "RdInput": {
         "additionalProperties": false,
         "properties": {
@@ -9947,6 +10225,54 @@
           "net_worth"
         ],
         "title": "SnapshotOut",
+        "type": "object"
+      },
+      "SubjectIn": {
+        "additionalProperties": false,
+        "description": "What the person is looking at. Figures are never sent: the server loads or recomputes them.",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "maxProperties": 40,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inputs"
+          },
+          "kind": {
+            "enum": [
+              "net_worth",
+              "portfolio",
+              "goal",
+              "insurance",
+              "tax",
+              "calculator"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SubjectIn",
         "type": "object"
       },
       "Table": {
@@ -15744,6 +16070,53 @@
         ]
       }
     },
+    "/api/v1/ai/explain": {
+      "post": {
+        "description": "Explains a result the page shows. The server loads or recomputes the figures; the same explanation\nis returned free until they change.",
+        "operationId": "explain_subject_api_v1_ai_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Explain Subject",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/ai/insights": {
       "get": {
         "operationId": "get_insights_api_v1_ai_insights_get",
@@ -15792,6 +16165,103 @@
           }
         ],
         "summary": "Refresh Insights",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/proposals/{proposal_id}/confirm": {
+      "post": {
+        "description": "Applies a change the copilot suggested, through the module's own checks. 409 if it was already\ndecided, has expired, or the record changed since it was suggested.",
+        "operationId": "confirm_proposal_api_v1_ai_proposals__proposal_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Confirm Proposal",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/proposals/{proposal_id}/reject": {
+      "post": {
+        "operationId": "reject_proposal_api_v1_ai_proposals__proposal_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reject Proposal",
         "tags": [
           "ai"
         ]

@@ -1,5 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
+import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
+
 import { InsightsPanel } from '../components/InsightsPanel'
 import { OverviewTiles } from '../components/OverviewTiles'
 import { useDashboard, useInsights } from '../hooks/useDashboard'
@@ -12,6 +15,7 @@ function greeting() {
 export function DashboardPage() {
   const data = useDashboard()
   const insights = useInsights()
+  usePageSubject({ kind: 'net_worth' }, 'your net worth')
 
   return (
     <div className="grid gap-10">
@@ -32,6 +36,8 @@ export function DashboardPage() {
           </p>
         ) : null}
       </header>
+
+      <ExplainPanel subject={{ kind: 'net_worth' }} what="my net worth" />
 
       <InsightsPanel insights={insights} />
 

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AIInsight, AuditLog, User
 from app.modules.ai.application import insights
-from app.modules.ai.domain.features import FEATURES
+from app.modules.ai.domain.features import EXPLAIN, FEATURES
 from app.platform.deps import as_current
 from app.platform.rbac import Role
 from tests.evals.cases import CASES, Case, Expect
@@ -164,9 +164,17 @@ async def _sales(client: AsyncClient, session: AsyncSession, user: User, h: dict
     return Output(out["answer"], out["unverified"])
 
 
+async def _explain(client: AsyncClient, session: AsyncSession, user: User, h: dict, body: dict) -> Output:
+    if body["kind"] == "goal":  # the persona's goal, whose id isn't known when cases are written
+        body = {**body, "id": (await client.get("/api/v1/goals", headers=h)).json()[0]["id"]}
+    out = await _post(client, h, "ai/explain", body)
+    return Output(" ".join([out["summary"], *out["steps"], *out["caveats"]]), out["unverified"])
+
+
 RUN = {
     "copilot.chat": _copilot,
     "insights.refresh": _insights,
+    **{f"explain.{k}": _explain for k in EXPLAIN},
     "admin.blog.draft": _blog,
     "admin.pick.draft": _pick,
     "admin.audit.search": _audit,

@@ -6,6 +6,7 @@ they're off. Every feature is in one registry, gated by role permissions and pai
 | Feature key | Who | Where | What it does | Default price |
 |---|---|---|---|---|
 | `copilot.chat` | Members | `/copilot`, "Ask Growfolio" | Chat about the user's own finances, from read-only tools and the calculators. | ₹3 per answer |
+| `explain.<subject>` | Members | "Explain …" on the dashboard, net worth, portfolio, each goal, insurance, tax and calculator results | Puts the figures behind a result into words. The figures are worked out in Python and shown beside it. | ₹1, free while the figures are unchanged |
 | `insights.refresh` | Members | Dashboard, "Your check-in" | Rewrites the rules-based check-in in plain words. | ₹2 per summary |
 | `admin.blog.draft` | Staff | New blog post | A post draft from a topic and notes, with compliance findings. | ₹5 |
 | `admin.pick.draft` | Staff | New Smart Pick | A write-up from analyst notes, with compliance findings and unverified figures. | ₹5 |
@@ -28,16 +29,21 @@ domain/features.py         the registry: key, audience, permission, model tier, 
 domain/access.py           who may use a feature right now, and why not (pure)
 domain/guardrails.py       shared rules, PII scrubbing, number grounding, disclaimer
 domain/compliance.py       lint for AI-drafted content: promises, advice, missing disclaimer/risks/exit
+domain/explain.py          drivers: the labelled figures an explanation rests on (pure)
 application/metering.py    check access, charge the wallet on success, record events
 application/facts.py       the allow-listed fact sheet the model sees
 application/insights.py    dashboard insights
-application/copilot.py     Ask Growfolio
+application/copilot.py     Ask Growfolio, including questions about the current page
+application/subjects.py    loads a page's subject (net worth, goal, tax year, calculator run) server-side
+application/explain.py     "Explain this", cached per subject
+application/proposals.py   changes the copilot suggests: drafting, confirm, reject
 application/assist.py      the four staff assistants
 application/operations.py  the AI operations report and settings
 infrastructure/gateway.py  the only path to a model: routing, timeouts, retries, usage + cost
 infrastructure/models.py   ai_usage, ai_events, ai_settings, ai_feature_settings, ai_insights,
-                           ai_conversations, ai_messages
-schemas/ai.py, admin.py    structured model outputs (drafts) and API schemas
+                           ai_conversations, ai_messages, ai_explanations, ai_proposals
+schemas/ai.py, admin.py,   structured model outputs (drafts) and API schemas
+explain.py, proposals.py
 api/router.py              /api/v1/ai/* and /api/v1/admin/ai/*
 ```
 
@@ -181,10 +187,13 @@ A model failure in the worker falls back to rules insights. It never raises, and
 
 ## Copilot agent (`application/copilot.py`)
 
-`POST /ai/copilot` with `{message, conversation_id?}` returns the question and the answer, plus:
+`POST /ai/copilot` with `{message, conversation_id?, context?}` returns the question and the answer, plus:
 - follow-up suggestions;
 - the tools consulted (as labels such as "Net worth");
-- any `unverified` numbers.
+- any `unverified` numbers;
+- `proposals`: changes the answer suggests, each waiting for the person to confirm.
+
+**Asking about the current page.** `context` names what the page shows (`{kind, id?, inputs?}`, the same `SubjectIn` as explain), never its figures. The server loads that subject for the requesting user (another user's goal is a 404) and gives it to the model as extra context, and its figures count for grounding. The question is stored with `{kind, title}` so the thread shows "Asked from …". The price is the same as any answer.
 
 ### Tools
 
@@ -200,13 +209,29 @@ These are read-only, and each is a closure created per request over the authenti
 | `get_tax_plan(financial_year)` | Both regimes, the lower one, ways to pay less, advance tax. |
 | `list_calculators` | Every calculator's key, inputs and defaults. |
 | `run_calculator(key, inputs)` | Runs a calculator through the same validated path as the API. |
+| `propose_new_goal`, `propose_goal_change` | A goal to create, or new target, date or monthly amount. |
+| `propose_new_net_worth_item`, `propose_net_worth_item_change` | An item to add, or its new value or name. |
+| `propose_new_holding`, `propose_holding_change` | A holding to add, or its new value or amount invested. |
+| `propose_saved_plan` | A calculator run to save as a plan (re-run on the server first). |
+| `propose_tax_plan` | Changes to a year's tax inputs or regime. |
 
 **User scoping is structural.** No tool takes a user id. The only parameters the model controls are
-`financial_year`, `key` and `inputs`. A test asserts this, so an instruction injected into a goal name or
-a tool result can't reach another user's data. No tool writes anything. Tool errors (a bad financial year,
+`financial_year`, `key`, `inputs`, the proposed values and the id of the user's own record to change. A test asserts the exact tool list, that no parameter is a user, tenant or email, and that no tool deletes, pays, buys or touches roles or the profile, so an instruction injected into a goal name or a tool result can't reach another user's data. No tool writes anything: `propose_*` only records a draft. Tool errors (a bad financial year,
 invalid calculator inputs) come back as data the model can correct from, not exceptions.
 
 Agno may run tool calls in parallel. One SQLAlchemy session can't, so database reads share an `asyncio.Lock`.
+
+### Proposals (`application/proposals.py`)
+
+A `propose_*` tool validates the values with the module's own schema (for example `GoalCreate`), checks the record belongs to the user, and keeps a draft in memory. The drafts are saved as `ai_proposals` rows only once the answer is saved, so a failed run leaves nothing behind. At most 3 per answer.
+
+Each proposal stores the payload and, for a change, the values `before` it. The answer shows them as a diff. Nothing changes until `POST /ai/proposals/{id}/confirm`:
+1. Another user's proposal is a 404; one already confirmed, rejected or stale is a 409.
+2. Older than 7 days: 409, "ask again".
+3. If the record's current values no longer match `before` (it was edited since), the proposal becomes `stale` and confirm returns 409.
+4. Otherwise the module's own create or update service applies it (so its validation and audit run as for a manual edit), and the proposal records the `result_id`.
+
+`POST /ai/proposals/{id}/reject` marks it rejected. Confirm and reject record the `accepted` and `rejected` events for `copilot.chat`. A tax proposal is merged onto the plan as it is when confirmed.
 
 ### Limits
 
@@ -225,6 +250,14 @@ Numbers in the answer are checked against:
 - the conversation history.
 
 Any that don't match are stored and returned as `unverified`. The UI shows a "Check before relying on this figure" note listing them. The answer is kept rather than dropped, because a chat answer that silently vanished would be worse than a flagged one.
+
+## Explain (`application/explain.py`, `application/subjects.py`)
+
+`POST /ai/explain` with `{kind, id?, inputs?}`. Kinds: `net_worth`, `portfolio`, `goal` (id), `insurance`, `tax` (id is the financial year, blank for the current one) and `calculator` (id is the key, with `inputs`). The page never sends figures: `subjects.load` loads or re-runs the subject for the requesting user and returns its drivers, the labelled figures worked out in Python. Net worth compares with the snapshot nearest a month ago and splits the change into what's owned and what's owed (`domain/explain.py`, unit-tested to add up).
+
+The model gets the drivers and returns `ExplanationDraft` (summary, up to 6 steps, up to 3 caveats). Numbers it writes that aren't among the drivers come back as `unverified`. The drivers are returned as they are, so the page shows the real figures beside the words.
+
+**Cache.** One row per person and subject in `ai_explanations`, keyed by a hash of the drivers and the prompt version. The same figures return the saved explanation with `cached: true` and no charge; changed figures replace it. 60 explanations an hour per person.
 
 ## Guardrails (`domain/guardrails.py`, `application/facts.py`)
 
@@ -267,7 +300,9 @@ Written with `app.platform.audit.service.record` in the same transaction as the 
 | Action | When | Data |
 |---|---|---|
 | `ai.insights.generated` | Worker writes insights | `source`, `model`, `items`, `dropped` |
-| `ai.copilot.answered` | Each copilot answer | tool names called, count of unverified numbers |
+| `ai.copilot.answered` | Each copilot answer | tool names called, count of unverified numbers, proposal kinds, page context kind |
+| `ai.explained` | A new explanation is written (not on a cached one) | feature, count of unverified numbers |
+| `ai.proposal.confirmed`, `ai.proposal.rejected`, `ai.proposal.stale` | The person confirms or rejects a suggestion, or confirms one that's out of date | kind, `source: ai` |
 | `ai.conversation.deleted` | User deletes a conversation | none |
 | `ai.blog.drafted`, `ai.pick.drafted` | A staff draft is returned | finding codes, count of unverified numbers |
 | `ai.audit.searched` | Audit search returns filters | filters used, count dropped |
@@ -348,6 +383,9 @@ Both are audited. The admin console shows this at `/admin/ai`.
   - a draft is kept if sending fails;
   - an explanatory empty state when AI is off, and the locked state (no composer, starters disabled)
     when the wallet is short.
+- **Explain** (`ExplainPanel`): an "Explain …" button with its price on the dashboard, net worth, portfolio, insurance, tax, each goal, and calculator results. The result lists the steps, the drivers (signs in words: "Down ₹20,000", "Minus 3%"), caveats, unverified figures, feedback and the disclaimer. A calculator explanation is hidden once the inputs change. The button isn't shown when AI is off or the feature isn't the person's.
+- **Ask bar** (`AskBar`, Ctrl/Cmd+K, "Ask" in the header): pages call `usePageSubject(subject, title)` and the bar sends it as `context`. Answers show in the bar, with a link to continue in Ask Growfolio.
+- **Proposals** (`ProposalCard`, in any answer): the title, a Now/Suggested table, Confirm and Dismiss. Confirming refetches the page data; a 409 (stale, expired) shows the server's reason.
 - **Staff assistants**, each inside `AiGate`, with findings, unverified figures and claims listed by
   `AiReview` ("N things to check"):
   - `BlogDraftAssist` above a new post's form. "Draft with AI" fills title, summary, body and tags,

@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api/client'
+import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { CalculatorForm } from '../components/CalculatorForm'
 import { ResultView } from '../components/ResultView'
@@ -38,6 +40,8 @@ function Workspace({ calc, plan }: { calc: CalculatorInfo; plan?: Plan }) {
   const calculation = useCalculation(calc.key, inputs)
   const { data, error, isPlaceholderData, isFetching } = calculation
   const errors = fieldErrors(error)
+  const subject = data && !error ? ({ kind: 'calculator', id: calc.key, inputs } as const) : null
+  usePageSubject(subject, `this ${calc.name.toLowerCase()} calculation`)
   const problem =
     error instanceof ApiError && error.code === 'calculation_error'
       ? error.message
@@ -99,7 +103,12 @@ function Workspace({ calc, plan }: { calc: CalculatorInfo; plan?: Plan }) {
               {problem}
             </p>
           ) : data ? (
-            <ResultView result={data} stale={isPlaceholderData || isFetching} />
+            <>
+              <ResultView result={data} stale={isPlaceholderData || isFetching} />
+              {subject && !isPlaceholderData ? (
+                <ExplainPanel subject={subject} what="these results" />
+              ) : null}
+            </>
           ) : (
             <div className="grid gap-4" aria-busy>
               <Skeleton className="h-14 w-2/3" />

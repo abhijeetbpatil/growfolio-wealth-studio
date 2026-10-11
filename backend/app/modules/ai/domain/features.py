@@ -10,7 +10,7 @@ from app.platform.rbac import Permission
 Tier = Literal["fast", "smart"]
 """fast: the cheap model (AI_INSIGHTS_MODEL). smart: the stronger one (AI_COPILOT_MODEL)."""
 
-Capability = Literal["insights", "ask", "draft", "query"]
+Capability = Literal["insights", "ask", "explain", "draft", "query"]
 """The reusable capability behind a feature (docs/ai-native-plan.md §1); stored as `ai_usage.purpose`."""
 
 
@@ -27,6 +27,16 @@ class Feature(NamedTuple):
     """Bump when the instructions change, so quality can be compared across versions."""
 
 
+EXPLAIN = {
+    "net_worth": "Explain net worth",
+    "portfolio": "Explain portfolio",
+    "goal": "Explain a goal",
+    "insurance": "Explain insurance cover",
+    "tax": "Explain tax regimes",
+    "calculator": "Explain a calculator result",
+}
+"""Explain (C1) is one feature per subject, so each page's use, quality and cost are reported apart."""
+
 FEATURES: dict[str, Feature] = {
     f.key: f
     for f in [
@@ -38,7 +48,7 @@ FEATURES: dict[str, Feature] = {
             "ask",
             "smart",
             Decimal("3.00"),
-            "copilot-1",
+            "copilot-2",
         ),
         Feature(
             "insights.refresh",
@@ -49,6 +59,19 @@ FEATURES: dict[str, Feature] = {
             "fast",
             Decimal("2.00"),
             "insights-1",
+        ),
+        *(
+            Feature(
+                f"explain.{subject}",
+                label,
+                "user",
+                Permission.AI_USE,
+                "explain",
+                "fast",
+                Decimal("1.00"),
+                "explain-1",
+            )
+            for subject, label in EXPLAIN.items()
         ),
         Feature(
             "admin.blog.draft",

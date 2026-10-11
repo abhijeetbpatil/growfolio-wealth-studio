@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
 
 from app.core.db import DbSession
-from app.modules.ai.application import assist, copilot, insights, metering, operations
+from app.modules.ai.application import assist, copilot, explain, insights, metering, operations, proposals
 from app.modules.ai.domain.access import MESSAGES
 from app.modules.ai.domain.features import FEATURES
 from app.modules.ai.infrastructure import gateway
@@ -35,6 +35,8 @@ from app.modules.ai.schemas.ai import (
     InsightsOut,
     OperationsOut,
 )
+from app.modules.ai.schemas.explain import ExplainOut, SubjectIn
+from app.modules.ai.schemas.proposals import ProposalOut
 from app.modules.wallet.infrastructure.models import Wallet
 from app.platform.deps import Authenticated, CurrentUser, client_ip, require
 from app.platform.rbac import Permission
@@ -92,6 +94,25 @@ async def refresh_insights(user: Authenticated, session: DbSession) -> InsightsO
 @router.post("/copilot", response_model=AskOut)
 async def ask(body: AskIn, user: Authenticated, session: DbSession) -> AskOut:
     return await copilot.ask(session, user, body)
+
+
+@router.post("/explain", response_model=ExplainOut)
+async def explain_subject(body: SubjectIn, user: Authenticated, session: DbSession) -> ExplainOut:
+    """Explains a result the page shows. The server loads or recomputes the figures; the same explanation
+    is returned free until they change."""
+    return await explain.explain(session, user, body)
+
+
+@router.post("/proposals/{proposal_id}/confirm", response_model=ProposalOut)
+async def confirm_proposal(proposal_id: uuid.UUID, user: Authenticated, session: DbSession) -> ProposalOut:
+    """Applies a change the copilot suggested, through the module's own checks. 409 if it was already
+    decided, has expired, or the record changed since it was suggested."""
+    return await proposals.confirm(session, user, proposal_id)
+
+
+@router.post("/proposals/{proposal_id}/reject", response_model=ProposalOut)
+async def reject_proposal(proposal_id: uuid.UUID, user: Authenticated, session: DbSession) -> ProposalOut:
+    return await proposals.reject(session, user, proposal_id)
 
 
 @router.get("/conversations", response_model=list[ConversationOut])

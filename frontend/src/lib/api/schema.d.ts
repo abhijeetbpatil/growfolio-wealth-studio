@@ -731,6 +731,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain Subject
+         * @description Explains a result the page shows. The server loads or recomputes the figures; the same explanation
+         *     is returned free until they change.
+         */
+        post: operations["explain_subject_api_v1_ai_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai/insights": {
         parameters: {
             query?: never;
@@ -762,6 +783,44 @@ export interface paths {
          * @description Queues a fresh AI write-up; poll GET /ai/insights until `refreshing` is false.
          */
         post: operations["refresh_insights_api_v1_ai_insights_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/proposals/{proposal_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Proposal
+         * @description Applies a change the copilot suggested, through the module's own checks. 409 if it was already
+         *     decided, has expired, or the record changed since it was suggested.
+         */
+        post: operations["confirm_proposal_api_v1_ai_proposals__proposal_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Proposal */
+        post: operations["reject_proposal_api_v1_ai_proposals__proposal_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2298,6 +2357,7 @@ export interface components {
         };
         /** AskIn */
         AskIn: {
+            context?: components["schemas"]["SubjectIn"] | null;
             /** Conversation Id */
             conversation_id?: string | null;
             /** Message */
@@ -2593,6 +2653,17 @@ export interface components {
             category: components["schemas"]["NetWorthCategory"];
             kind: components["schemas"]["ItemKind"];
         };
+        /** ChangeOut */
+        ChangeOut: {
+            /** After */
+            after: unknown;
+            /** Before */
+            before?: unknown;
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+        };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Current Password */
@@ -2883,6 +2954,18 @@ export interface components {
              */
             strategy: "avalanche" | "snowball";
         };
+        /** DriverOut */
+        DriverOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "inr" | "pct" | "years" | "months" | "number" | "text" | "date";
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /** EmergencyFundInput */
         EmergencyFundInput: {
             /**
@@ -3036,6 +3119,34 @@ export interface components {
             feature: string;
             /** Ref Id */
             ref_id?: string | null;
+        };
+        /** ExplainOut */
+        ExplainOut: {
+            /** Cached */
+            cached: boolean;
+            /** Caveats */
+            caveats: string[];
+            /** Charged Inr */
+            charged_inr: string;
+            /**
+             * Disclaimer
+             * @default Generated from your own figures to help you plan. It isn't investment, tax or legal advice; check with a SEBI-registered adviser before acting on it.
+             */
+            disclaimer: string;
+            /** Drivers */
+            drivers: components["schemas"]["DriverOut"][];
+            /** Feature */
+            feature: string;
+            /** Steps */
+            steps: string[];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Unverified */
+            unverified: string[];
+            /** Usage Id */
+            usage_id: string | null;
         };
         /** FaqCreate */
         FaqCreate: {
@@ -3970,10 +4081,21 @@ export interface components {
              */
             tenant_id: string;
         };
+        /** MessageContext */
+        MessageContext: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "net_worth" | "portfolio" | "goal" | "insurance" | "tax" | "calculator";
+            /** Title */
+            title: string;
+        };
         /** MessageOut */
         MessageOut: {
             /** Content */
             content: string;
+            context?: components["schemas"]["MessageContext"] | null;
             /**
              * Created At
              * Format: date-time
@@ -3989,6 +4111,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Proposals
+             * @default []
+             */
+            proposals: components["schemas"]["ProposalOut"][];
             /**
              * Role
              * @enum {string}
@@ -4909,6 +5036,45 @@ export interface components {
             /** State */
             state?: string | null;
         };
+        /**
+         * ProposalOut
+         * @description A change the copilot suggested. Nothing happens until the person confirms it.
+         */
+        ProposalOut: {
+            /** Changes */
+            changes: components["schemas"]["ChangeOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "goal.create" | "goal.update" | "net_worth_item.create" | "net_worth_item.update" | "holding.create" | "holding.update" | "plan.create" | "tax_plan.save";
+            /** Link */
+            link: string;
+            /** Result Id */
+            result_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "rejected" | "stale";
+            /** Title */
+            title: string;
+        };
         /** RdInput */
         RdInput: {
             /**
@@ -5588,6 +5754,23 @@ export interface components {
             liabilities: string;
             /** Net Worth */
             net_worth: string;
+        };
+        /**
+         * SubjectIn
+         * @description What the person is looking at. Figures are never sent: the server loads or recomputes them.
+         */
+        SubjectIn: {
+            /** Id */
+            id?: string | null;
+            /** Inputs */
+            inputs?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "net_worth" | "portfolio" | "goal" | "insurance" | "tax" | "calculator";
         };
         /**
          * Table
@@ -8397,6 +8580,39 @@ export interface operations {
             };
         };
     };
+    explain_subject_api_v1_ai_explain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubjectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplainOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_insights_api_v1_ai_insights_get: {
         parameters: {
             query?: never;
@@ -8433,6 +8649,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InsightsOut"];
+                };
+            };
+        };
+    };
+    confirm_proposal_api_v1_ai_proposals__proposal_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_v1_ai_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

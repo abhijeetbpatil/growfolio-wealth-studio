@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { EntitySheet } from '../components/EntitySheet'
 import { Change, Stat, StatRow } from '../components/Figures'
@@ -22,6 +24,7 @@ const TONE = {
 } satisfies Record<Insight['tone'], unknown>
 
 export function PortfolioPage() {
+  usePageSubject({ kind: 'portfolio' }, 'your portfolio')
   const p = usePortfolio()
   const remove = useDeleteHolding()
   const [editing, setEditing] = useState<Holding | 'new' | null>(null)
@@ -43,6 +46,8 @@ export function PortfolioPage() {
           Add a holding
         </Button>
       </header>
+
+      <ExplainPanel subject={{ kind: 'portfolio' }} what="my portfolio" />
 
       {empty ? (
         <p className="max-w-prose rounded-lg border border-dashed p-6 text-muted-foreground">

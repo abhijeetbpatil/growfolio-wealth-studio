@@ -12,6 +12,8 @@ import { applyServerErrors } from '@/lib/errors'
 
 import { formatDate } from '@/features/wealth/format'
 import { isoDay } from '@/features/wealth/forms'
+import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { Breakdown } from '../components/Breakdown'
 import { RegimeChoice } from '../components/RegimeChoice'
@@ -40,6 +42,7 @@ function useSelectedYear() {
 export function TaxPlannerPage() {
   const { years, year } = useSelectedYear()
   const plan = useTaxPlan(year.code)
+  usePageSubject({ kind: 'tax', id: year.code }, 'your income tax')
   const navigate = useNavigate()
 
   return (
@@ -61,6 +64,8 @@ export function TaxPlannerPage() {
           />
         </div>
       </header>
+
+      <ExplainPanel subject={{ kind: 'tax', id: year.code }} what="my tax" />
       {/* A fresh form per year and per save, so it always starts from what the server holds. */}
       <Planner key={`${plan.financial_year}:${plan.updated_at ?? 'new'}`} plan={plan} year={year} />
     </div>

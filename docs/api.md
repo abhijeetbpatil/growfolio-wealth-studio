@@ -134,7 +134,7 @@ The full schemas are in the OpenAPI document. Paths are relative to `/api/v1`.
 | **Goals** | `GET/POST goals`, `GET goals/templates`, `GET/PATCH/DELETE goals/{id}` |
 | **Insurance** | `GET insurance`, `POST insurance/policies`, `PATCH/DELETE insurance/policies/{id}` |
 | **Tax** | `GET tax/years`, `POST tax/compute`, `GET/PUT/DELETE tax/plans/{financial_year}` |
-| **AI** | `GET ai/status`, `GET ai/access`, `POST ai/events`, `GET ai/insights`, `POST ai/insights/refresh`, `POST ai/copilot`, `GET ai/conversations`, `GET/DELETE ai/conversations/{id}` |
+| **AI** | `GET ai/status`, `GET ai/access`, `POST ai/events`, `GET ai/insights`, `POST ai/insights/refresh`, `POST ai/copilot`, `GET ai/conversations`, `GET/DELETE ai/conversations/{id}`, `POST ai/explain`, `POST ai/proposals/{id}/confirm`, `POST ai/proposals/{id}/reject` |
 | **Marketplace** | `GET marketplace/types`, `GET marketplace/recommendations`, `GET marketplace/recommendations/{id}`, `GET/DELETE marketplace/cart`, `PUT/DELETE marketplace/cart/{rec_id}`, `POST marketplace/checkout`, `GET marketplace/purchases` |
 | **Wallet** | `GET wallet`, `GET wallet/entries` |
 | **Content** | `GET content/blog`, `GET content/blog/tags`, `GET content/blog/{slug}`, `GET content/faqs` |

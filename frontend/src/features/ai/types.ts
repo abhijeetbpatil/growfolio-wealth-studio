@@ -21,3 +21,8 @@ export type AuditSearchOut = S['AuditSearchOut']
 export type SalesAnswerOut = S['SalesAnswerOut']
 export type Finding = S['FindingOut']
 export type PickDraft = S['PickDraft']
+
+export type Subject = S['SubjectIn']
+export type Explanation = S['ExplainOut']
+export type Driver = S['DriverOut']
+export type Proposal = S['ProposalOut']

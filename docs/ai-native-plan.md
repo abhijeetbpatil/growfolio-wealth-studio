@@ -265,6 +265,9 @@ A capability ships only when every item below is checked. The checklist lives in
 - **Status (2026-10-11):** Phase 9 is built. The coverage matrix and release gate are in
   [ai-experience-coverage.md](ai-experience-coverage.md). SSE progress was dropped: answers are
   grounding-checked before they're shown, so streaming would show text that might later be flagged.
+- **Status (2026-10-11):** Phase 10 is built: `POST /ai/explain` for six subjects with a per-subject cache,
+  the ask bar (Ctrl/Cmd+K) sending the page as copilot context, and 8 `propose_*` tools with confirm and
+  reject. Details in [ai-agents.md](ai-agents.md).
 - **No new technology** before Phase 14.
 - **Phase 9 gates every later phase:** nothing ships without the matrix entry, the events and its evals.
 

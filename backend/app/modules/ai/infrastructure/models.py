@@ -112,6 +112,24 @@ class AIInsight(UUIDPk, Base):
     refresh_requested_at: Mapped[datetime | None]
 
 
+class AIExplanation(UUIDPk, Base):
+    """The latest explanation per person and subject. Reused, free, while the subject's figures are
+    unchanged; replaced when they change."""
+
+    __tablename__ = "ai_explanations"
+    __table_args__ = (Index("uq_ai_explanations_subject", "user_id", "subject", unique=True),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"), index=True)
+    feature: Mapped[str] = mapped_column(String(40))
+    subject: Mapped[str] = mapped_column(String(80))
+    """e.g. net_worth, goal:<id>, tax:2026-27, calculator:sip."""
+    facts_hash: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    usage_id: Mapped[uuid.UUID | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class Conversation(UUIDPk, Timestamps, Base):
     __tablename__ = "ai_conversations"
 
@@ -132,3 +150,34 @@ class ChatMessage(UUIDPk, Base):
     meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     """Assistant only: follow-ups, tools used and any figures that couldn't be checked."""
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AIProposal(UUIDPk, Base):
+    """A change the copilot suggested (capability C6). Nothing happens until the person confirms it; then
+    it's re-validated and applied through the module's own service."""
+
+    __tablename__ = "ai_proposals"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"), index=True)
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai_messages.id", ondelete="CASCADE"), index=True
+    )
+    usage_id: Mapped[uuid.UUID | None]
+    kind: Mapped[str] = mapped_column(String(32))
+    """e.g. goal.update; see application/proposals.py."""
+    target_id: Mapped[uuid.UUID | None]
+    """The record an update changes."""
+    target: Mapped[str | None] = mapped_column(String(40))
+    """For a tax plan, the financial year."""
+    title: Mapped[str] = mapped_column(String(200))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    """The validated request body for the service."""
+    before: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    """For updates, the fields as they were when proposed; a mismatch at confirm time means it's stale."""
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    """pending, accepted, rejected or stale."""
+    result_id: Mapped[uuid.UUID | None]
+    """What confirming created or changed."""
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    decided_at: Mapped[datetime | None]

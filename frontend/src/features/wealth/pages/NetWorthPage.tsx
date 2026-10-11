@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatINR } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExplainPanel } from '@/features/ai/components/ExplainPanel'
+import { usePageSubject } from '@/features/ai/hooks/usePageSubject'
 
 import { EntitySheet } from '../components/EntitySheet'
 import { Stat, StatRow } from '../components/Figures'
@@ -23,6 +25,7 @@ type Editing = { kind: ItemKind; item?: NetWorthItem } | null
 export function NetWorthPage() {
   const nw = useNetWorth()
   const history = useHistory()
+  usePageSubject({ kind: 'net_worth' }, 'your net worth')
   const [editing, setEditing] = useState<Editing>(null)
   const negative = nw.net_worth.startsWith('-')
   const assets = nw.items.filter((i) => i.kind === 'asset')
@@ -38,6 +41,8 @@ export function NetWorthPage() {
           investments come in from the portfolio automatically.
         </p>
       </header>
+
+      <ExplainPanel subject={{ kind: 'net_worth' }} what="my net worth" />
 
       <section aria-labelledby="nw-total" className="grid gap-5">
         <h2 id="nw-total" className="sr-only">

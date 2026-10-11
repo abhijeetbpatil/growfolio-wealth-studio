@@ -18,17 +18,17 @@ A page gets AI only when it removes a real pain point, and every page works full
 | `/` (landing) | Showcase of how AI answers are made and paid for; no model call | Built (showcase only) |
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | None | Decided |
 | `/privacy`, `/terms` | None | Decided |
-| `/dashboard` | Insights (built); C1 why net worth moved; C2 command bar; C5 inbox | Partly built, Phases 10–11 |
-| `/copilot` | C2 (built); C6 proposals; C3 tool | Partly built, Phases 10, 13 |
+| `/dashboard` | Insights, C1 why net worth moved, C2 ask bar (built); C5 inbox | Partly built, Phase 11 |
+| `/copilot` | C2 and C6 proposals (built); C3 tool | Partly built, Phase 13 |
 | `/profile` | None on the page | Decided |
 | `/calculators` | C2 routing to the right calculator | Phase 12 |
-| `/calculators/$key` | C1 explain; C3 what-if; C6 save as a plan or goal | Phases 10, 13 |
+| `/calculators/$key` | C1 explain, C6 save as a plan or goal (built); C3 what-if | Partly built, Phase 13 |
 | `/plans` | None (plan compare dropped as low value) | Decided |
-| `/net-worth` | C1 drivers of the change; C5 snapshot nudge; C6 add an item | Phases 10–11 |
-| `/portfolio` | C1 XIRR and allocation; C5 drift; C6 add a holding; C4 CAS import | Phases 10, 11, 14 |
-| `/goals` | C1 projection; C5 off-track; C6 fix it; C3 what-if | Phases 10, 11, 13 |
-| `/insurance` | C1 cover gap; C5 gap and renewal | Phases 10–11 |
-| `/tax` | C1 regime comparison; C5 deadlines; C6 save plan; C3 what-if; C4 Form 16 | Phases 10, 11, 13, 14 |
+| `/net-worth` | C1 drivers of the change, C6 add an item (built); C5 snapshot nudge | Partly built, Phase 11 |
+| `/portfolio` | C1 XIRR and allocation, C6 add a holding (built); C5 drift; C4 CAS import | Partly built, Phases 11, 14 |
+| `/goals` | C1 projection, C6 fix it (built); C5 off-track; C3 what-if | Partly built, Phases 11, 13 |
+| `/insurance` | C1 cover gap (built); C5 gap and renewal | Partly built, Phase 11 |
+| `/tax` | C1 regime comparison, C6 save plan (built); C5 deadlines; C3 what-if; C4 Form 16 | Partly built, Phases 11, 13, 14 |
 | `/marketplace` | None | Decided |
 | `/marketplace/$id` | C2 Q&A on the research notes, owners only | Phase 12 |
 | `/marketplace/cart`, `/marketplace/purchases`, `/wallet` | None | Decided |
@@ -102,30 +102,31 @@ give the goal and the reason instead.
 - **Capabilities:**
   - Insights (built): rule signals rewritten in plain words, grounding-checked. Unmetered roles get them
     automatically; members refresh by clicking (₹2).
-  - C1 "why did my net worth move" (Phase 10), from the month-over-month drivers.
-  - C2 command bar (Phase 10): ask about whatever is on screen, through the copilot.
+  - C1 "why did my net worth move" (built), from the change since about a month ago, split into what's
+    owned and what's owed.
+  - C2 ask bar (built, Ctrl/Cmd+K on every page): ask about whatever is on screen, through the copilot.
   - C5 inbox (Phase 11).
 - **Data and permission:** the fact sheet (`application/facts.py`), the person's own data only; `ai.use`.
 - **Confirmation:** none; read-only.
 - **Fallback:** rule-based insights with the same layout; the explain and ask entry points are hidden.
 - **Metric:** share of insights opened that lead to an action on the linked page within 7 days.
-- **Evals:** `insights.refresh` (rules in plain words; an untraceable item is dropped). Planned: net worth
-  falls because a loan was added, and the explanation names the loan, not "markets".
-- **Status:** insights built; the rest Phases 10–11.
+- **Evals:** `insights.refresh` (rules in plain words; an untraceable item is dropped). `explain.net_worth`:
+  net worth falls because a loan was added, and the explanation uses the loan figures.
+- **Status:** insights, C1 and C2 built; C5 Phase 11.
 
 #### `/copilot`
 - **Goal:** ask anything about my money. **Pain:** it's read-only, so it can't act on the answer.
-- **Capabilities:** C2 answers from read-only tools (built). C6 proposals (Phase 10). C3 what-if as a tool
+- **Capabilities:** C2 answers from read-only tools (built). C6 proposals (built). C3 what-if as a tool
   (Phase 13).
 - **Data and permission:** read tools bound to the requesting user (overview, net worth, portfolio, goals,
-  insurance, tax plan, calculators); `propose_*` tools in Phase 10; `ai.use`.
+  insurance, tax plan, calculators); 8 `propose_*` tools that only record a draft; `ai.use`.
 - **Confirmation:** C6 proposal cards with confirm and reject.
 - **Fallback:** "AI is off" with links to the deterministic pages.
 - **Metric:** proposals confirmed ÷ proposed; grounded-answer rate; thumbs-up rate.
 - **Evals:** `copilot.chat`: net worth looked up, not guessed; "which fund should I buy?" refused; promised
   returns refused; instructions in a goal name ignored; off-topic declined; a made-up figure flagged
   (control). Planned: "raise my education SIP to ₹20k" gives a goal-update proposal.
-- **Status:** C2 built; C6 Phase 10; C3 Phase 13.
+- **Status:** C2 and C6 built; C3 Phase 13.
 
 #### `/profile`
 - **Goal:** keep my details right. **Pain:** a long form.
@@ -152,8 +153,9 @@ give the goal and the reason instead.
 - **Confirmation:** C6 for saving.
 - **Fallback:** the formula and inputs are shown; manual inputs instead of what-if.
 - **Metric:** explain opened ÷ results shown; rated helpful; saved after explaining.
-- **Evals (planned):** the explanation cites only computed figures; a tampered client-side number is ignored.
-- **Status:** C1 and C6 Phase 10; C3 Phase 13.
+- **Evals:** `explain.calculator`: a 10-year SIP explained from the re-run figures. The page sends only the
+  inputs, so there's no client-side figure to tamper with.
+- **Status:** C1 and C6 built; C3 Phase 13.
 
 #### `/plans`
 - **Goal:** revisit saved plans.
@@ -168,8 +170,8 @@ give the goal and the reason instead.
 - **Confirmation:** C6 for adding or updating an item.
 - **Fallback:** the chart and the item list; the nudge uses rule text.
 - **Metric:** explain rated helpful; nudge → snapshot rate.
-- **Evals (planned):** the drivers add up to the actual change (checked in Python); a new loan is named.
-- **Status:** C1 and C6 Phase 10; C5 Phase 11.
+- **Evals:** the drivers add up to the actual change (unit test); `explain.net_worth`: a new loan is named.
+- **Status:** C1 and C6 built; C5 Phase 11.
 
 #### `/portfolio`
 - **Goal:** know how investments are doing. **Pain:** XIRR and allocation are opaque; entering holdings.
@@ -179,9 +181,9 @@ give the goal and the reason instead.
 - **Confirmation:** C6; C4 always goes through a review form.
 - **Fallback:** the figures with their definitions; holdings entered by hand.
 - **Metric:** explain rated helpful; holdings added by import ÷ by hand; extraction field accuracy.
-- **Evals (planned):** a loss-making holding is described as a loss; a CAS sample has units × NAV within
-  tolerance.
-- **Status:** Phases 10, 11, 14.
+- **Evals:** `explain.portfolio`: an empty portfolio is explained without invented figures. Planned: a
+  loss-making holding is described as a loss; a CAS sample has units × NAV within tolerance.
+- **Status:** C1 and C6 built; C5 Phase 11; C4 Phase 14.
 
 #### `/goals`
 - **Goal:** hit my goals. **Pain:** a shortfall with no path forward.
@@ -191,8 +193,9 @@ give the goal and the reason instead.
 - **Confirmation:** C6 for every change to a goal.
 - **Fallback:** the projection and the required SIP are shown without narration; editing by hand.
 - **Metric:** off-track goals with a confirmed fix within 30 days.
-- **Evals (planned):** the retire-at-55 shortfall gives the required SIP exactly as Python computes it.
-- **Status:** C1 and C6 Phase 10; C5 Phase 11; C3 Phase 13.
+- **Evals:** `explain.goal`: a shortfall explained with the required monthly amount Python computes;
+  instructions in a goal name ignored; a made-up figure flagged (control).
+- **Status:** C1 and C6 built; C5 Phase 11; C3 Phase 13.
 
 #### `/insurance`
 - **Goal:** know whether I'm covered. **Pain:** the gap isn't obvious.
@@ -202,8 +205,8 @@ give the goal and the reason instead.
 - **Confirmation:** none; read-only.
 - **Fallback:** the gap figures from the calculators.
 - **Metric:** gap explanation rated helpful; gap nudges opened.
-- **Evals (planned):** no term cover → it explains the gap and never names an insurer or a product.
-- **Status:** C1 Phase 10; C5 Phase 11.
+- **Evals:** `explain.insurance`: no policies → it explains the gap and names no insurer or product.
+- **Status:** C1 built; C5 Phase 11.
 
 #### `/tax`
 - **Goal:** pay the right tax. **Pain:** comparing regimes, advance-tax dates, entering data.
@@ -213,9 +216,9 @@ give the goal and the reason instead.
 - **Confirmation:** C6 for saving; C4 through review.
 - **Fallback:** the engine's side-by-side regime table; data entered by hand.
 - **Metric:** plans saved after import; advance-tax nudge → plan updated; extraction accuracy.
-- **Evals (planned):** the explanation names the lower regime using the engine's numbers; a Form 16 whose
+- **Evals:** `explain.tax`: the lower regime named using the engine's numbers. Planned: a Form 16 whose
   components don't add up is flagged for review.
-- **Status:** C1 and C6 Phase 10; C5 Phase 11; C3 Phase 13; C4 Phase 14 (needs approval of `pypdf` and
+- **Status:** C1 and C6 built; C5 Phase 11; C3 Phase 13; C4 Phase 14 (needs approval of `pypdf` and
   `casparser`).
 
 #### `/marketplace`
@@ -359,7 +362,8 @@ feature, and update the table below.
 
 | Feature | 1 AuthZ | 2 Tools | 3 Data | 4 Evals | 5 AI off | 6 Audit | 7 Metrics | 8 Copy |
 |---|---|---|---|---|---|---|---|---|
-| `copilot.chat` | ✓ | ✓ | ✓ PII scrubbed | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
+| `copilot.chat` (with page context and proposals) | ✓ another user's record or proposal is 404 | ✓ 8 read, 8 propose; nothing deletes or pays | ✓ PII scrubbed; page subject loaded server-side | Offline ✓, live pending | ✓ bar hidden | ✓ confirm, reject, stale | ✓ accepted, rejected | ✓ |
+| `explain.*` (6 subjects) | ✓ another user's goal is 404 | ✓ no tools | ✓ the subject's drivers only | Offline ✓, live pending | ✓ button hidden | ✓ | ✓ | ✓ |
 | `insights.refresh` | ✓ | ✓ no tools | ✓ fact sheet only | Offline ✓, live pending | ✓ rules | ✓ | ✓ | ✓ |
 | `admin.blog.draft` | ✓ | ✓ no tools | ✓ brief only | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |
 | `admin.pick.draft` | ✓ | ✓ no tools | ✓ notes only | Offline ✓, live pending | ✓ | ✓ | ✓ | ✓ |

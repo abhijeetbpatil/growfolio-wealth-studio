@@ -301,8 +301,8 @@ async def test_copilot_tools_are_bound_to_the_requesting_user(
     )
 
     tools = {t.__name__: t for t in copilot.tools_for(session, await _current(session, alice))}
-    # Release gate: read-only tools only. Nothing moves money, deletes or changes roles; a new tool is
-    # added here deliberately.
+    # Release gate: lookups, and propose tools that only draft a change for the person to confirm.
+    # Nothing moves money, deletes or changes roles; a new tool is added here deliberately.
     assert set(tools) == {
         "get_financial_overview",
         "get_net_worth",
@@ -312,10 +312,19 @@ async def test_copilot_tools_are_bound_to_the_requesting_user(
         "get_tax_plan",
         "list_calculators",
         "run_calculator",
+        "propose_new_goal",
+        "propose_goal_change",
+        "propose_new_net_worth_item",
+        "propose_net_worth_item_change",
+        "propose_new_holding",
+        "propose_holding_change",
+        "propose_saved_plan",
+        "propose_tax_plan",
     }
-    # No tool can be pointed at another user.
+    assert not any(w in name for name in tools for w in ("delete", "remove", "pay", "buy", "role", "profile"))
+    # No tool can be pointed at another user: records are looked up by id within the person's own.
     for t in tools.values():
-        assert set(inspect.signature(t).parameters) <= {"financial_year", "key", "inputs"}
+        assert not {"user_id", "tenant_id", "email"} & set(inspect.signature(t).parameters)
 
     # Agno runs tool calls concurrently; the shared session must survive it.
     nw, overview, pf = await asyncio.gather(
