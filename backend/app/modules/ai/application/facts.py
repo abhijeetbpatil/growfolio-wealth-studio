@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.guardrails import scrub
+from app.modules.ai.domain.guardrails import scrub
 from app.modules.dashboard.application.service import overview
 from app.modules.dashboard.domain.signals import Facts, signals
 from app.modules.profile.application.service import get_profile

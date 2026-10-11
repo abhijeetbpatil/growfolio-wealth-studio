@@ -2,9 +2,9 @@
 
 from fastapi import APIRouter
 
-from app.ai.models import AIInsight, AIUsage, ChatMessage, Conversation
-from app.ai.router import admin_router as admin_ai_router
-from app.ai.router import router as ai_router
+from app.modules.ai.api.router import admin_router as admin_ai_router
+from app.modules.ai.api.router import router as ai_router
+from app.modules.ai.infrastructure.models import AIInsight, AIUsage, ChatMessage, Conversation
 from app.modules.calculators.api.router import plans_router
 from app.modules.calculators.api.router import router as calculators_router
 from app.modules.calculators.infrastructure.models import SavedPlan

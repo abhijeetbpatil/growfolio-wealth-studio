@@ -31,7 +31,7 @@ def _session() -> tuple[AsyncSession, AsyncEngine]:
 
 
 async def _refresh_insights(user_id: uuid.UUID) -> None:
-    from app.ai.agents import insights
+    from app.modules.ai.application import insights
     from app.platform.deps import CurrentUser
     from app.platform.identity.models import User
 
@@ -55,8 +55,8 @@ def refresh_insights(user_id: str) -> None:
 
 
 async def _due_for_refresh() -> list[uuid.UUID]:
-    from app.ai.agents.insights import STALE_AFTER
-    from app.ai.models import AIInsight
+    from app.modules.ai.application.insights import STALE_AFTER
+    from app.modules.ai.infrastructure.models import AIInsight
 
     session, engine = _session()
     try:
@@ -76,7 +76,7 @@ async def _due_for_refresh() -> list[uuid.UUID]:
 def refresh_stale_insights() -> int:
     """Weekly: re-queue insights older than a week, oldest first. Only users who've opened the dashboard
     have a row, so inactive accounts cost nothing."""
-    from app.ai import gateway
+    from app.modules.ai.infrastructure import gateway
 
     if not gateway.enabled():
         return 0

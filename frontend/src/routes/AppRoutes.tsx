@@ -13,7 +13,7 @@ import {
   aiStatusQuery,
   conversationQuery,
   conversationsQuery,
-} from '@/features/ai-copilot/hooks/useCopilot'
+} from '@/features/ai/hooks/useCopilot'
 import { catalogueQuery, planQuery, plansQuery } from '@/features/calculators/hooks/useCalculators'
 import { helpQuery, postQuery, tagsQuery } from '@/features/content/hooks/useContent'
 import { dashboardQuery, insightsQuery } from '@/features/dashboard/hooks/useDashboard'
@@ -177,7 +177,7 @@ const copilotRoute = createRoute({
         : null,
     ]),
   component: lazyRouteComponent(
-    () => import('@/features/ai-copilot/pages/CopilotPage'),
+    () => import('@/features/ai/pages/CopilotPage'),
     'CopilotPage',
   ),
 })

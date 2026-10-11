@@ -6,10 +6,11 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import Integer, cast, func, select
 
-from app.ai import gateway
-from app.ai.agents import copilot, insights
-from app.ai.models import AIUsage
-from app.ai.schemas import (
+from app.core.db import DbSession
+from app.modules.ai.application import copilot, insights
+from app.modules.ai.infrastructure import gateway
+from app.modules.ai.infrastructure.models import AIUsage
+from app.modules.ai.schemas.ai import (
     AIStatusOut,
     AskIn,
     AskOut,
@@ -20,7 +21,6 @@ from app.ai.schemas import (
     UsageLine,
     UsageOut,
 )
-from app.core.db import DbSession
 from app.platform.deps import Authenticated, CurrentUser, require
 from app.platform.rbac import Permission, scoped_tenant
 

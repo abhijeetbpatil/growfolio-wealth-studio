@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.ai.guardrails import grounded_set, numbers_in, scrub, ungrounded
+from app.modules.ai.domain.guardrails import grounded_set, numbers_in, scrub, ungrounded
 
 
 @pytest.mark.parametrize(

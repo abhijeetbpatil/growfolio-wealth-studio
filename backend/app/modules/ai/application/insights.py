@@ -11,11 +11,11 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai import gateway
-from app.ai.facts import fact_sheet
-from app.ai.guardrails import RULES, grounded_set, ungrounded
-from app.ai.models import AIInsight
-from app.ai.schemas import InsightItemOut, InsightsDraft, InsightsOut
+from app.modules.ai.application.facts import fact_sheet
+from app.modules.ai.domain.guardrails import RULES, grounded_set, ungrounded
+from app.modules.ai.infrastructure import gateway
+from app.modules.ai.infrastructure.models import AIInsight
+from app.modules.ai.schemas.ai import InsightItemOut, InsightsDraft, InsightsOut
 from app.modules.dashboard.domain.signals import ACTION, THRESHOLDS, Facts, Signal, signals
 from app.platform.audit.service import record
 from app.platform.deps import CurrentUser

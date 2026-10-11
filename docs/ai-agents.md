@@ -12,7 +12,7 @@ The core rule (from `CLAUDE.md`) holds throughout: **the model never computes mo
 from the deterministic, tested Python services. The model explains, prioritises and phrases things.
 The server checks that each number it writes traces back to a figure it was given.
 
-Code lives in `backend/app/ai/`:
+Code lives in `backend/app/modules/ai/`:
 
 ```
 gateway.py        the only path to a model: routing, timeouts, retries, usage + cost
@@ -217,7 +217,7 @@ Tenant admins see their own tenant. Super admins can pick a tenant, or see all w
   - `InsightsPanel` shows each tone with an icon and a word ("Needs action", "Keep an eye on", "Going well"), so meaning doesn't rely on colour;
   - each item links to the relevant planner;
   - the panel shows freshness, plus a refresh button when AI is on.
-- `features/ai-copilot`, the `/copilot` page:
+- `features/ai`, the `/copilot` page:
   - a conversation list (a sheet on mobile);
   - starter questions and follow-up chips;
   - "Looked at: …" under each answer, and the unverified-figures caution;

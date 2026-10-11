@@ -17,8 +17,8 @@ from agno.run.agent import RunOutput
 from agno.run.base import RunStatus
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.models import AIUsage
 from app.core.config import get_settings
+from app.modules.ai.infrastructure.models import AIUsage
 from app.platform.deps import CurrentUser
 from app.shared.errors import ServiceUnavailable
 

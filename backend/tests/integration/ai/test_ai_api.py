@@ -16,10 +16,10 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai import gateway
-from app.ai.agents import copilot, insights
 from app.core.config import get_settings
 from app.models import AIInsight, AIUsage, AuditLog, ChatMessage, User
+from app.modules.ai.application import copilot, insights
+from app.modules.ai.infrastructure import gateway
 from app.platform.deps import CurrentUser
 from app.platform.rbac import Role
 from tests.helpers import auth, login

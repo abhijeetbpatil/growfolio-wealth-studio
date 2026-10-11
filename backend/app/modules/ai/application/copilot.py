@@ -15,11 +15,18 @@ from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai import gateway
-from app.ai.facts import fact_sheet
-from app.ai.guardrails import RULES, grounded_set, scrub, ungrounded
-from app.ai.models import ChatMessage, Conversation
-from app.ai.schemas import AskIn, AskOut, ConversationDetail, ConversationOut, CopilotDraft, MessageOut
+from app.modules.ai.application.facts import fact_sheet
+from app.modules.ai.domain.guardrails import RULES, grounded_set, scrub, ungrounded
+from app.modules.ai.infrastructure import gateway
+from app.modules.ai.infrastructure.models import ChatMessage, Conversation
+from app.modules.ai.schemas.ai import (
+    AskIn,
+    AskOut,
+    ConversationDetail,
+    ConversationOut,
+    CopilotDraft,
+    MessageOut,
+)
 from app.modules.calculators.application.registry import CATALOGUE
 from app.modules.calculators.application.service import calculator, run_raw
 from app.modules.tax_planner.application import service as tax

@@ -108,7 +108,7 @@ React 19, TypeScript, Vite, TanStack Router and Query, Tailwind and shadcn/ui, a
 | `app/` | The root `App`, query client, and router instance. |
 | `routes/` | `AppRoutes.tsx` (the route tree, loaders and guards) and `route-utils.ts` (`requireAuth`, `requirePermission`, `requireAnyPermission`). |
 | `layouts/` | `UserLayout` and `AdminLayout` (sidebar plus top bar, built from the `nav.ts` model), `PublicLayout` (auth pages), and `DocumentLayout` (privacy and terms). |
-| `features/<name>/` | `components/ pages/ hooks/ services/ types.ts` per feature: `auth`, `dashboard`, `calculators`, `wealth`, `tax-planner`, `ai-copilot`, `marketplace`, `wallet`, `content`, `legal`, `profile`, `admin-users`, `admin-tenants` and `admin-console`. |
+| `features/<name>/` | `components/ pages/ hooks/ services/ types.ts` per feature: `auth`, `dashboard`, `calculators`, `wealth`, `tax-planner`, `ai`, `marketplace`, `wallet`, `content`, `legal`, `profile`, `admin-users`, `admin-tenants` and `admin-console`. |
 | `components/ui`, `components/shared` | shadcn/ui primitives and app-wide pieces (`Logo`, `Pager`, form fields, …). |
 | `lib/api/` | `openapi-fetch` client, with types generated from `contracts/openapi.json`. Handles the silent token refresh. |
 | `themes/theme-{light,dark}/variables.css` | Design tokens. Components only use tokens. |

@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.ai.guardrails import DISCLAIMER
+from app.modules.ai.domain.guardrails import DISCLAIMER
 from app.modules.dashboard.domain.signals import Area, Tone
 
 # ---- What the models must return (validated before anything is stored or shown) -------------
