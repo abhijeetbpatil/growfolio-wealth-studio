@@ -193,6 +193,7 @@ async def test_sales_tools_and_answers(
     assert (await buy(client, me, "SAVE10")).status_code == 201
 
     tools = {t.__name__: t for t in assist.sales_tools(session, await as_current(session, admin_user))}
+    assert set(tools) == {"get_sales", "compare_sales"}  # release gate: read-only aggregates only
     day = str(TODAY)
     raw = await tools["get_sales"](day, day)
     assert "buyer@example.com" not in raw and "recommendation_id" not in raw

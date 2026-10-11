@@ -262,6 +262,9 @@ A capability ships only when every item below is checked. The checklist lives in
 | **13: what-if** | C3 projection engine, scenario parser and explainer | goals, tax, calculator, copilot tool |
 | **14: documents** | C4 Form 16 and CAS, with review and apply through C6 (`pypdf` and `casparser` need your approval at that point) | portfolio, tax, profile (indirectly) |
 
+- **Status (2026-10-11):** Phase 9 is built. The coverage matrix and release gate are in
+  [ai-experience-coverage.md](ai-experience-coverage.md). SSE progress was dropped: answers are
+  grounding-checked before they're shown, so streaming would show text that might later be flagged.
 - **No new technology** before Phase 14.
 - **Phase 9 gates every later phase:** nothing ships without the matrix entry, the events and its evals.
 
@@ -284,7 +287,7 @@ A capability ships only when every item below is checked. The checklist lives in
   - integration tests with mocked LiteLLM, covering each release-gate item.
 - **Evals:**
   - the offline suite runs in CI;
-  - the live suite runs nightly;
+  - the live suite runs by hand before AI is switched on or a prompt changes (no nightly run);
   - cases are kept per feature (the examples in the matrix are the seed set).
 - **vitest:** the AI entry points render "AI is off", action cards, and the inbox.
 - **Browser:**

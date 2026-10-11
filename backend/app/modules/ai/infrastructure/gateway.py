@@ -40,12 +40,18 @@ def model_for(tier: Tier) -> LiteLLM:
     s = get_settings()
     if s.openai_api_key is None:
         raise AIUnavailable("The AI assistant isn't set up on this server.")
+    params: dict[str, Any] = {"timeout": s.ai_request_timeout_seconds, "num_retries": 2}
+    model = s.ai_insights_model if tier == "fast" else s.ai_copilot_model
+    if model != s.ai_insights_model:
+        # When the stronger model is down or rate-limited, LiteLLM retries on the cheaper one. Only in
+        # that direction, so the cost recorded at the primary model's price stays an upper bound.
+        params["fallbacks"] = [s.ai_insights_model]
     return LiteLLM(
-        id=s.ai_insights_model if tier == "fast" else s.ai_copilot_model,
+        id=model,
         api_key=s.openai_api_key.get_secret_value(),
         temperature=0.2,
         max_tokens=1500,
-        request_params={"timeout": s.ai_request_timeout_seconds, "num_retries": 2},
+        request_params=params,
     )
 
 

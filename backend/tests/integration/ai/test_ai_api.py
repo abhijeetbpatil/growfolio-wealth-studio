@@ -301,6 +301,18 @@ async def test_copilot_tools_are_bound_to_the_requesting_user(
     )
 
     tools = {t.__name__: t for t in copilot.tools_for(session, await _current(session, alice))}
+    # Release gate: read-only tools only. Nothing moves money, deletes or changes roles; a new tool is
+    # added here deliberately.
+    assert set(tools) == {
+        "get_financial_overview",
+        "get_net_worth",
+        "get_portfolio",
+        "get_goals",
+        "get_insurance",
+        "get_tax_plan",
+        "list_calculators",
+        "run_calculator",
+    }
     # No tool can be pointed at another user.
     for t in tools.values():
         assert set(inspect.signature(t).parameters) <= {"financial_year", "key", "inputs"}

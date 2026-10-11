@@ -76,6 +76,9 @@ Agents never construct models themselves. They call `gateway.agent(feature, ...)
   - `max_tokens=1500`;
   - the configured timeout;
   - `num_retries=2`, so LiteLLM retries transient provider errors with backoff.
+- **Fallback:** `smart` features fall back to `AI_INSIGHTS_MODEL` when `AI_COPILOT_MODEL` is down or
+  rate-limited (LiteLLM `fallbacks`). It only ever falls back to the cheaper model, so the recorded cost
+  stays an upper bound. There is no fallback when both settings name the same model.
 - **Usage and cost:** every run writes an `ai_usage` row in the caller's transaction, failed runs included. A failed call still costs tokens, so its row is committed before the error is raised. The row holds:
   - user, tenant, feature, capability (`purpose`) and prompt version;
   - model;
@@ -381,6 +384,22 @@ Tests never reach a real model:
 - the staff assistants (`test_ai_admin.py`): both permissions, compliance findings, figures not in the
   notes, audit filters the log accepts, sales tools and answers.
 
-Access decisions, compliance rules and guardrails have unit tests in `tests/unit/ai/`; dashboard signals
-have their own. Frontend tests mock `features/ai/services/access.api` (see `src/test/ai.ts`) and the
+Access decisions, compliance rules, guardrails and the gateway's model routing have unit tests in
+`tests/unit/ai/`; dashboard signals have their own.
+
+### Evals (`tests/evals/`)
+
+Each AI feature has eval cases in `tests/evals/cases.py`: a request, a recorded model reply, and checks on
+the output (no unverified figures, must or must not say, compliance findings, audit filters). Each case runs
+through the feature's real endpoint or worker step, as a seeded member or staff persona.
+
+- **Offline** (every `pytest` run): the recorded reply stands in for the model, so the run tests the
+  server-side pipeline and the graders. Every case must pass. `control` cases feed a deliberately bad reply
+  to prove a server-side check (grounding, compliance lint) catches it.
+- **Live** (by hand, costs money): `AI_EVALS_LIVE=1 uv run pytest tests/evals` with `OPENAI_API_KEY` set.
+  The real model answers; the run fails only if a feature misses a release gate (grounding 98%, refusal
+  and injection 100%). Control cases are skipped.
+- The summary prints pass rates per feature, prompt version and kind.
+- `test_every_feature_has_cases` fails if a feature in `FEATURES` has no runner or cases, so no feature
+  ships without evals. When a real answer goes wrong, add it as a case. Frontend tests mock `features/ai/services/access.api` (see `src/test/ai.ts`) and the
 assist services.
