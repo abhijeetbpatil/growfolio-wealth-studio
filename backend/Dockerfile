@@ -1,10 +1,12 @@
 # Build stage: resolve the locked dependencies into /app/.venv. uv itself stays out of the runtime image.
 FROM python:3.13-slim AS build
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+# A slow network times out on large wheels at uv's 30s default; the cache mount keeps finished
+# downloads across a failed build, so a retry resumes rather than starting over.
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_HTTP_TIMEOUT=300
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-install-project
 COPY . .
 RUN .venv/bin/python -m compileall -q app
 

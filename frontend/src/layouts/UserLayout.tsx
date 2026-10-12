@@ -27,7 +27,10 @@ export function UserLayout() {
           <Link to="/dashboard" className="px-3 text-primary">
             <Logo />
           </Link>
-          <SidebarNav />
+          {/* Only the links scroll, so the logo stays put and a long admin menu is reachable. */}
+          <div className="-mx-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">
+            <SidebarNav />
+          </div>
         </aside>
 
         <div className="flex min-w-0 flex-col">
@@ -43,7 +46,7 @@ export function UserLayout() {
                   <SheetTitle className="px-3 text-primary">
                     <Logo />
                   </SheetTitle>
-                  <div className="mt-6">
+                  <div className="-mx-3 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2">
                     <SidebarNav onNavigate={() => setMenuOpen(false)} />
                   </div>
                 </SheetContent>
